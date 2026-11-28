@@ -185,8 +185,10 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 .orbit .c1{top:2%;left:-4%}.orbit .c2{top:12%;right:-10%}.orbit .c3{top:47%;right:-16%}.orbit .c4{bottom:4%;right:-4%}.orbit .c5{bottom:16%;left:-14%}.orbit .c6{top:38%;left:-18%}
 @media(max-width:900px){.orbit .chip{font-size:.8rem;padding:7px 11px}.orbit .c3,.orbit .c6{display:none}.orbit .c1{top:0;left:0}.orbit .c2{top:14%;right:0}.orbit .c4{bottom:2%;right:0}.orbit .c5{bottom:16%;left:0}}
 
-.prow .more-card{display:none}
-@media(min-width:561px){.prow>.prod:nth-child(n+4){display:none}}
+.prow{display:grid!important;grid-auto-flow:column;grid-template-columns:none!important;grid-auto-columns:calc((100% - 32px)/3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 10px;scroll-behavior:smooth}
+.prow::-webkit-scrollbar{display:none}.prow>*{scroll-snap-align:start}
+.prow .more-card{display:flex;align-items:center;justify-content:center;border-radius:18px;font-size:1rem;min-height:100%}
+@media(max-width:960px){.prow{grid-auto-columns:calc((100% - 16px)/2)}}
 @media(max-width:560px){
  section.block{padding:44px 0}
  .head{margin-bottom:22px}
@@ -346,7 +348,7 @@ const card=p=>`<button type="button" class="prod" data-id="${p.id}"><div class="
     html='<div class="prods" style="margin-top:24px">'+l.map(card).join('')+'</div>';
   }else if(cat==='all'){
     n=PRODUCTS.length;
-    html=GROUPS.filter(g=>COUNTS[g[0]]).map(([k,v])=>{const l=PRODUCTS.filter(p=>p.cat===k);return `<section class="gsec" id="g-${k}">${head(k,v,true)}<div class="prods prow">${l.slice(0,6).map(card).join('')}<button type="button" class="all more-card" data-k="${k}">Все ${COUNTS[k]} →</button></div></section>`;}).join('');
+    html=GROUPS.filter(g=>COUNTS[g[0]]).map(([k,v])=>{const l=PRODUCTS.filter(p=>p.cat===k);return `<section class="gsec" id="g-${k}">${head(k,v,true)}<div class="prods prow">${l.slice(0,12).map(card).join('')}<button type="button" class="all more-card" data-k="${k}">Все ${COUNTS[k]} →</button></div></section>`;}).join('');
   }else{
     const l=PRODUCTS.filter(p=>p.cat===cat);n=l.length;if(window.EQ)EQ.ev('view_item_list',{item_list_id:cat,item_list_name:gname(cat)});
     html=`<button type="button" class="back" data-k="all">← Все направления</button><section class="gsec">${head(cat,gname(cat),false)}<div class="prods">${l.map(card).join('')}</div></section>`;
@@ -379,6 +381,16 @@ const card=p=>`<button type="button" class="prod" data-id="${p.id}"><div class="
 
 
 document.querySelectorAll('[data-cnt]').forEach(el=>{const k=el.dataset.cnt,n=k==='all'?PRODUCTS.length:(COUNTS[k]||0);el.textContent=el.dataset.fmt==='pos'?n+' '+plural(n):n;});
+
+// карусели в каталоге: сами прокручиваются слева направо, останавливаются при наведении/касании
+(function(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const touched=new WeakMap();document.addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('.prow');if(r)touched.set(r,Date.now());},{passive:true});
+ setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.prow').forEach(r=>{
+  if(r.matches(':hover')||r.contains(document.activeElement)||Date.now()-(touched.get(r)||0)<8000)return;
+  const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;
+  const c=r.firstElementChild;if(!c)return;const step=c.getBoundingClientRect().width+16;
+  if(r.scrollLeft+r.clientWidth>=r.scrollWidth-4)r.scrollTo({left:0,behavior:'smooth'});else r.scrollBy({left:step,behavior:'smooth'});});},3000);
+})();
 </script><div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="https://wa.me/8618811309532" target="_blank" rel="noopener">WhatsApp</a></div>
 <script defer src="/assets/lead.js"></script>
 </body></html>
