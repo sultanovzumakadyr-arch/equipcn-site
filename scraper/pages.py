@@ -8,8 +8,8 @@ import json
 import re
 
 SITE = "https://equipcngroup.com"
-WA = "https://wa.me/77787586354"
-PHONE = "+7 778 758-63-54"
+WA = "https://wa.me/8618811309532"
+PHONE = "+7 708 208-34-47"
 TODAY = datetime.date.today().isoformat()
 
 CSS = """
@@ -90,9 +90,9 @@ def page(title, desc, canonical, body, head_extra="", image=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/lead.css"><style>{CSS}</style>{head_extra}</head><body>
-<header><div class="wrap"><a class="logo" href="/">{LOGO}equipcn</a><div style="display:flex;gap:8px"><a class="btn tel hide-m" href="tel:+77787586354">{PHONE}</a><a class="btn wa" href="#lead">Получить расчёт</a></div></div></header>
+<header><div class="wrap"><a class="logo" href="/">{LOGO}equipcn</a><div style="display:flex;gap:8px"><a class="btn tel hide-m" href="tel:+77082083447">{PHONE}</a><a class="btn wa" href="#lead">Получить расчёт</a></div></div></header>
 <main class="wrap">{body}</main>
-<footer><div class="wrap">© 2026 Equipcn · Промышленное оборудование из Китая под ключ · Алматы, ул. Жандосова, 4В · <a href="tel:+77787586354">{PHONE}</a> · <a href="tel:+77082083447">+7 708 208-34-47</a> · WhatsApp <a href="https://wa.me/8618811309532">+86 188 1130 9532</a> · <a href="mailto:zhuma675@gmail.com">zhuma675@gmail.com</a> · Доставка по Казахстану и СНГ
+<footer><div class="wrap">© 2026 Equipcn · Промышленное оборудование из Китая под ключ · Алматы, ул. Жандосова, 4В · <a href="tel:+77082083447">{PHONE}</a> · WhatsApp <a href="https://wa.me/8618811309532">+86 188 1130 9532</a> · <a href="mailto:zhuma675@gmail.com">zhuma675@gmail.com</a> · Доставка по Казахстану и СНГ
 <div class="dirs">{{DIRS}}</div><div class="dirs">{{LANDS}}</div><p><a href="/privacy">Политика обработки данных</a></p></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
 <script defer src="/assets/lead.js"></script>
@@ -141,7 +141,7 @@ def build(products, groups, out_dir, tracking="", logo=None):
         body = (f'<div class="crumbs"><a href="/">Главная</a> / {esc(v)}</div><h1>{esc(v)}</h1>'
                 f'<p class="note">{len(items)} позиций под заказ напрямую с заводов Китая. Не нашли нужное — пришлите ТЗ или фото, подберём.</p>'
                 f'<div class="cta"><a class="btn wa" href="{WA}?text={esc("Здравствуйте! Интересует: " + v)}" target="_blank" rel="noopener">Подобрать в WhatsApp</a>'
-                f'<a class="btn tel" href="tel:+77787586354">{PHONE}</a></div><div class="grid" data-view-list="{k}" data-name="{esc(v)}">{"".join(cards)}</div>'
+                f'<a class="btn tel" href="tel:+77082083447">{PHONE}</a></div><div class="grid" data-view-list="{k}" data-name="{esc(v)}">{"".join(cards)}</div>'
                 + NOT_FOUND + lead_box("Получите расчёт стоимости с доставкой", "Опишите, что нужно, — подберём производителя в Китае и посчитаем стоимость до вашего объекта.", "category"))
         ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Главная", "item": SITE + "/"},
@@ -173,7 +173,7 @@ def build(products, groups, out_dir, tracking="", logo=None):
                 '<p class="note">Доставка по Казахстану и СНГ — стоимость доставки включим в расчёт.</p>'
                 f'<div id="lead" data-place="product-page" data-leadform data-title="Узнать стоимость с доставкой" data-product="{esc(name)} (код {esc(pid)})" data-need="Нужна стоимость с доставкой: {esc(name)}"></div>'
                 f'<div class="cta" style="margin-top:12px"><a class="btn tel" href="{WA}?text={esc(wa_text)}" target="_blank" rel="noopener">Спросить в WhatsApp</a>'
-                f'<a class="btn tel" href="tel:+77787586354">Позвонить: {PHONE}</a></div>'
+                f'<a class="btn tel" href="tel:+77082083447">Позвонить: {PHONE}</a></div>'
                 + (f'<div class="card"><h2>Характеристики</h2><table>{specs}</table></div>' if specs else "") + "</div>")
         body = (f'<div class="prod" data-view-item="{esc(pid)}" data-name="{esc(name)}" data-cat="{esc(g)}">{gal}{info}</div>'
                 + (f'<div class="card"><h2>Описание</h2>{paras}</div>' if paras else "")
@@ -287,5 +287,5 @@ def build_landings(products, gname, out_dir, tracking, dirs, lands):
 PRIVACY = """<div class="crumbs"><a href="/">Главная</a> / Политика обработки данных</div><h1>Политика обработки персональных данных</h1>
 <div class="card"><p>Сайт equipcngroup.com (Equipcn) собирает только данные, которые вы сами указываете в форме заявки: номер телефона, описание нужного оборудования и прикреплённые файлы, а также технические данные о переходе на сайт (рекламный источник, UTM-метки, страница заявки).</p>
 <p>Данные используются только для связи с вами по заявке и подготовки коммерческого предложения. Мы не передаём их третьим лицам, кроме случаев, предусмотренных законодательством Республики Казахстан.</p>
-<p>Доступ к заявкам есть только у сотрудников Equipcn, которые обрабатывают обращения. Чтобы удалить свои данные, напишите нам в WhatsApp или позвоните: <a href="tel:+77787586354">+7 778 758-63-54</a>.</p>
+<p>Доступ к заявкам есть только у сотрудников Equipcn, которые обрабатывают обращения. Чтобы удалить свои данные, напишите нам в WhatsApp или позвоните: <a href="tel:+77082083447">+7 708 208-34-47</a>.</p>
 <p>Сайт использует Google Analytics и Google Ads для оценки эффективности рекламы. Эти сервисы могут сохранять cookie в вашем браузере.</p></div>"""

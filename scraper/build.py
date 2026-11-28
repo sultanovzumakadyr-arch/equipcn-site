@@ -72,7 +72,7 @@ def tracking_html():
     t = json.loads(tp.read_text("utf8")) if tp.exists() else {}
     ads, ga, gtm = (t.get(k, "").strip() for k in ("google_ads_id", "ga4_id", "gtm_id"))
     conv = {k: f"{ads}/{v}" for k, v in (t.get("conversions") or {}).items() if v and ads}
-    eq = {"endpoint": t.get("lead_endpoint", "").strip(), "conv": conv, "gtm": bool(gtm), "wa": "77787586354"}
+    eq = {"endpoint": t.get("lead_endpoint", "").strip(), "conv": conv, "gtm": bool(gtm), "wa": "8618811309532"}
     out = "<script>window.EQ_CFG=" + json.dumps(eq, ensure_ascii=False) + ";</script>"
     if gtm:
         out += ("<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
