@@ -365,7 +365,7 @@ def load_sources():
     return res
 
 
-REMOVED = {"tools", "lift", "special"}  # 24.11: решили не продавать — только основное оборудование
+REMOVED = {"tools", "lift", "special", "pump"}  # 24.11: решили не продавать — только основное оборудование
 
 
 def main():
