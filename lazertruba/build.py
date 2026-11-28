@@ -120,7 +120,7 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;g
 .logo small{display:block;font:500 .7rem var(--body);color:var(--muted);letter-spacing:.02em}
 nav.mn{display:flex;gap:22px}nav.mn a{color:var(--graphite);text-decoration:none;font-weight:500;font-size:.95rem}
 .hcta{display:flex;gap:8px}.hcta .btn{padding:10px 16px;font-size:.92rem;white-space:nowrap}
-.hero{position:relative;overflow:hidden;background:radial-gradient(900px 500px at 62% 40%,rgba(255,122,26,.16),transparent 60%),radial-gradient(1100px 600px at 90% -10%,#1c437f 0,transparent 60%),linear-gradient(160deg,#081833,#0e2748);color:#fff}.hero-vid{border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.12)}.hero-vid video{width:100%;aspect-ratio:9/16;object-fit:cover}.hero .wrap{position:relative;z-index:2}
+.hero{position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(8,24,51,.95) 0%,rgba(8,24,51,.85) 38%,rgba(8,24,51,.55) 70%,rgba(8,24,51,.4) 100%),url(media/p/hero-factory.webp) center/cover no-repeat;color:#fff}.hero-vid{border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.12)}.hero-vid video{width:100%;aspect-ratio:9/16;object-fit:cover}.hero .wrap{position:relative;z-index:2}
 .hero .wrap{display:grid;grid-template-columns:1fr 270px 400px;gap:32px;align-items:center;padding-top:56px;padding-bottom:84px}
 .eyebrow{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9cc3fa}
 .hero h1{font-size:clamp(2rem,3.6vw,3rem);font-weight:800;margin:14px 0}
@@ -173,7 +173,7 @@ footer{background:var(--graphite);color:#c4cad3;padding:36px 0;margin-top:40px;f
 footer .fl{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 @media(max-width:1180px){.hero .wrap{grid-template-columns:1fr 400px}.hero-vid{display:none}}
 @media(max-width:980px){nav.mn{display:none}.hero .wrap{grid-template-columns:1fr}.hero-media{display:none}.cards{grid-template-columns:1fr 1fr}.vids{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr 1fr}.lead-box,.sp{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}}
-@media(max-width:640px){.cards{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.hero .ben,.hero .ctas{display:none}.hero .wrap{padding-top:26px;gap:18px}.hero h1{font-size:1.85rem}.hcta .btn-line{display:none}section.blk{padding:44px 0}.facts{margin-top:16px}.ptab td:nth-child(4),.ptab th:nth-child(4){display:none}table.cmp th,table.cmp td{padding:9px 8px;font-size:.86rem}}
+@media(max-width:640px){.hero{background:linear-gradient(rgba(8,24,51,.88),rgba(8,24,51,.88)),url(media/p/hero-factory-m.webp) center/cover}.cards{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.hero .ben,.hero .ctas{display:none}.hero .wrap{padding-top:26px;gap:18px}.hero h1{font-size:1.85rem}.hcta .btn-line{display:none}section.blk{padding:44px 0}.facts{margin-top:16px}.ptab td:nth-child(4),.ptab th:nth-child(4){display:none}table.cmp th,table.cmp td{padding:9px 8px;font-size:.86rem}}
 """
 
 STEPS = [("Заявка", "Вы оставляете заявку: какие трубы и что режете."), ("Уточняем задачу", "Подбираем серию, патрон и мощность лазера."),

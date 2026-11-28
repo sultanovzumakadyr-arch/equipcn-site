@@ -14,7 +14,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Equipcn","alternateName":["Eqiupcn","Equipcn Group","Эквипсиэн"],"url":"https://equipcngroup.com/","logo":"https://equipcngroup.com/og.jpg","telephone":"+7 708 208 34 47","address":{"@type":"PostalAddress","streetAddress":"ул. Жандосова, 4В","addressLocality":"Алматы","addressCountry":"KZ"},"sameAs":["https://www.tiktok.com/@eqiupcn"],"description":"Промышленное оборудование из Китая под ключ. Доставка по Казахстану и СНГ."}</script>
 <link rel="canonical" href="https://equipcngroup.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/lead.css">
+<link rel="stylesheet" href="/assets/lead.css"><link rel="preload" as="image" href="/assets/hero-factory.webp" media="(min-width:901px)">
 <style>
 /* Вариант 3 «Премиум»: глубокий синий на всю страницу, стеклянные карточки, крупный вращающийся логотип-шестерёнка как главный образ */
 :root{--bg:#f5f8fd;--bg2:#eaf1fc;--navy:#0B3D91;--accent:#2F80ED;--light:#1F5FC9;--logo:#1F5FC9;--text:#0f1d33;--muted:#5b6b82;--glass:#ffffff;--edge:#dbe4f1;
@@ -220,6 +220,10 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 .hero-ben li:before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 .hero h1{font-size:clamp(2rem,4.6vw,3.6rem)}
 .hero-form{width:100%;max-width:440px;justify-self:end}
+.hero{position:relative;background:#eef3fa url(/assets/hero-factory.webp) 70% center/cover no-repeat}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(245,248,253,.97) 0%,rgba(245,248,253,.9) 40%,rgba(245,248,253,.35) 70%,rgba(245,248,253,.1) 100%)}
+.hero>.wrap{position:relative}
+@media(max-width:900px){.hero{background-image:url(/assets/hero-factory-m.webp)}.hero:before{background:rgba(245,248,253,.88)}}
 .hdr-cta{display:flex;gap:8px}
 .nf{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:28px;background:#fff;border:1px dashed #b9cbe6;border-radius:20px;padding:20px 24px}
 .nf p{margin:4px 0 0;color:var(--muted)}
