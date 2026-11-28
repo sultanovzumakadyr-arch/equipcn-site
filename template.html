@@ -233,6 +233,10 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 @media(max-width:900px){.hero-form{max-width:none;justify-self:stretch}.hdr-calc{display:none}}
 @media(max-width:560px){.hdr-tel{display:none}}
 @media(max-width:900px){.hero .ctas,.hero-ben{display:none}.hero h1{font-size:1.9rem;margin:12px 0}.hero .lead{margin-bottom:6px}.hero .wrap{gap:16px;padding-top:18px}}
+.bx .bxp{position:absolute;right:0;top:0;width:58%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s,transform .4s;-webkit-mask-image:linear-gradient(to left,#000 55%,transparent);mask-image:linear-gradient(to left,#000 55%,transparent)}
+.bx.hasp .bxp{opacity:1}.bx.hasp .ill{opacity:0}.bx:hover .bxp{transform:scale(1.04)}.bx h3{position:relative;z-index:1}.bx .n{z-index:1}.bx.hasp h3{text-shadow:0 0 12px #fff,0 0 4px #fff}
+.bx.big .bxp{width:100%;opacity:0;-webkit-mask-image:linear-gradient(to top,transparent 30%,#000 75%);mask-image:linear-gradient(to top,transparent 30%,#000 75%)}.bx.big.hasp .bxp{opacity:.55;mix-blend-mode:luminosity}
+.show-all{display:flex;margin:26px auto 0}.gsec.pop .ghead h3{font-size:1.5rem}
 </style></head><body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg class="" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><g fill="var(--logo)" transform="rotate(22.5 24 24)"><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="9.6" fill="#fff"/><path d="M19.6 24.6l3.4 3.4 6.6-7.6" fill="none" stroke="var(--logo)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>equipcn</b></a>
@@ -348,7 +352,15 @@ const card=p=>`<button type="button" class="prod" data-id="${p.id}"><div class="
     html='<div class="prods" style="margin-top:24px">'+l.map(card).join('')+'</div>';
   }else if(cat==='all'){
     n=PRODUCTS.length;
-    html=GROUPS.filter(g=>COUNTS[g[0]]).map(([k,v])=>{const l=PRODUCTS.filter(p=>p.cat===k);return `<section class="gsec" id="g-${k}">${head(k,v,true)}<div class="prods prow">${l.slice(0,12).map(card).join('')}<button type="button" class="all more-card" data-k="${k}">Все ${COUNTS[k]} →</button></div></section>`;}).join('');
+    const gs=GROUPS.filter(g=>COUNTS[g[0]]);
+    // «Популярное»: по очереди лучшие товары с фото и ценой из каждого направления
+    const pools=gs.map(([k])=>PRODUCTS.filter(p=>p.cat===k&&p.images&&p.images.length&&p.price));const pop=[];
+    for(let i=0;pop.length<18&&i<6;i++)pools.forEach(pl=>{if(pl[i]&&pop.length<18)pop.push(pl[i]);});
+    const rows=gs.map(([k,v])=>{const l=PRODUCTS.filter(p=>p.cat===k);return `<section class="gsec" id="g-${k}">${head(k,v,true)}<div class="prods prow">${l.slice(0,12).map(card).join('')}<button type="button" class="all more-card" data-k="${k}">Все ${COUNTS[k]} →</button></div></section>`;});
+    html=`<section class="gsec pop"><div class="ghead"><div><h3>Популярное оборудование</h3><span class="cnt">из разных направлений · листайте →</span></div></div><div class="prods prow">${pop.map(card).join('')}</div></section>`
+      +rows.slice(0,window.__allRows?rows.length:4).join('')
+      +(window.__allRows?'':`<button type="button" class="btn btn-line show-all" onclick="window.__allRows=1;this.remove();document.getElementById('catView').insertAdjacentHTML('beforeend',window.__restRows)">Показать все направления (${gs.length}) ↓</button>`);
+    window.__restRows=rows.slice(4).join('');
   }else{
     const l=PRODUCTS.filter(p=>p.cat===cat);n=l.length;if(window.EQ)EQ.ev('view_item_list',{item_list_id:cat,item_list_name:gname(cat)});
     html=`<button type="button" class="back" data-k="all">← Все направления</button><section class="gsec">${head(cat,gname(cat),false)}<div class="prods">${l.map(card).join('')}</div></section>`;
@@ -390,6 +402,14 @@ document.querySelectorAll('[data-cnt]').forEach(el=>{const k=el.dataset.cnt,n=k=
   const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;
   const c=r.firstElementChild;if(!c)return;const step=c.getBoundingClientRect().width+16;
   if(r.scrollLeft+r.clientWidth>=r.scrollWidth-4)r.scrollTo({left:0,behavior:'smooth'});else r.scrollBy({left:step,behavior:'smooth'});});},3000);
+})();
+
+// фото товаров в плитках направлений
+(function(){if(matchMedia('(max-width:560px)').matches)return;
+ document.querySelectorAll('.bento .bx').forEach(bx=>{const m=(bx.getAttribute('onclick')||'').match(/openGroup\('(\w+)'\)/);if(!m)return;
+  const p=PRODUCTS.find(x=>x.cat===m[1]&&x.images&&x.images.length&&!/^https?:/.test(x.images[0]))||PRODUCTS.find(x=>x.cat===m[1]&&x.images&&x.images.length);if(!p)return;
+  const im=new Image();im.className='bxp';im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.src=(/^https?:/.test(p.images[0])?'':'/')+p.images[0];
+  im.onload=()=>bx.classList.add('hasp');bx.appendChild(im);});
 })();
 </script><div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="https://wa.me/8618811309532" target="_blank" rel="noopener">WhatsApp</a></div>
 <script defer src="/assets/lead.js"></script>
