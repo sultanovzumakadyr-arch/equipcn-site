@@ -191,7 +191,7 @@ FAQ = [("Что входит в цену на сайте?", "Цена указа
 def head(title, desc, canon, img, extra=""):
     t = TRACK
     cfg = {"endpoint": t.get("lead_endpoint", ""), "conv": {k: f"{t.get('google_ads_id')}/{v}" for k, v in (t.get("conversions") or {}).items() if v and t.get("google_ads_id")},
-           "gtm": bool(t.get("gtm_id")), "wa": WA_NUM}
+           "gtm": bool(t.get("gtm_id")), "wa": WA_NUM, "privacy": "{R}privacy.html"}
     tags = [i for i in (t.get("google_ads_id"), "" if t.get("gtm_id") else t.get("ga4_id")) if i]
     ga = ""
     if tags:
@@ -217,7 +217,7 @@ def header(r):
 def footer(r):
     links = "".join(f'<a href="{r}seriya/{s["slug"]}.html">{e(s["name"])}</a>' for s in SERIES)
     return f"""<footer><div class="wrap"><b style="color:#fff;font-family:var(--display);font-size:1.2rem">{BRAND}</b> — лазерные станки для резки труб с завода в Китае. Алматы, ул. Жандосова, 4В · <a href="tel:+{TEL}">{PHONE}</a> · <a href="mailto:{EMAIL}">{EMAIL}</a> · Пн–Пт 10:00–18:00
-<div class="fl">{links}<a href="https://equipcngroup.com/">Всё оборудование Equipcn</a><a href="https://equipcngroup.com/privacy">Политика обработки данных</a></div>
+<div class="fl">{links}<a href="{r}privacy.html">Политика обработки данных</a></div>
 <div>Цены на сайте — ориентир на заводе в Китае ({RATE_NOTE}), без доставки в Казахстан и таможенных платежей. Не являются публичной офертой.</div></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="https://wa.me/{WA_NUM}" target="_blank" rel="noopener">WhatsApp</a></div>
 <a class="wa" style="display:none"></a><script defer src="{r}assets/lead.js"></script></body></html>"""
@@ -326,7 +326,18 @@ def page_series(s):
     (OUT / "seriya" / f"{s['slug']}.html").write_text((h + body).replace("{R}", r), "utf8")
 
 
+def page_privacy():
+    r = ""
+    body = f"""{header(r)}<main class="wrap"><div class="crumbs"><a href="index.html">Главная</a> / Политика обработки данных</div><div class="box"><h1 style="font-size:1.8rem">Политика обработки персональных данных</h1>
+<p>Сайт собирает только данные, которые вы сами указываете в форме заявки: номер телефона, описание задачи и прикреплённые файлы, а также технические данные о переходе на сайт (рекламный источник, UTM-метки, страница заявки).</p>
+<p>Данные используются только для связи с вами по заявке и подготовки коммерческого предложения и не передаются третьим лицам, кроме случаев, предусмотренных законодательством Республики Казахстан.</p>
+<p>Чтобы удалить свои данные, напишите в WhatsApp <a href="https://wa.me/{WA_NUM}">+86 188 1130 9532</a>, позвоните <a href="tel:+{TEL}">{PHONE}</a> или на почту <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+<p>Сайт может использовать Google Analytics и Google Ads для оценки эффективности рекламы; эти сервисы сохраняют cookie в браузере.</p></div></main>{footer(r)}"""
+    (OUT / "privacy.html").write_text((head("Политика обработки данных", "Как обрабатываются данные из заявок.", SITE + "/privacy.html", "m-4") + body).replace("{R}", r), "utf8")
+
+
 def main():
+    page_privacy()
     page_index()
     for s in SERIES:
         page_series(s)

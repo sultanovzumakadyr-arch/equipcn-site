@@ -56,7 +56,7 @@
       '<input class="lf-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<button class="btn btn-main lf-b" type="submit">Получить стоимость с доставкой</button>' +
       '<div class="lf-out" role="status" aria-live="polite"></div>' +
-      '<p class="lf-note">Без регистрации. Нажимая кнопку, вы соглашаетесь на <a href="/privacy">обработку данных</a>.</p></form>';
+      '<p class="lf-note">Без регистрации. Нажимая кнопку, вы соглашаетесь на <a href="' + (CFG.privacy || '/privacy') + '">обработку данных</a>.</p></form>';
   };
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   window.EQ.formHTML = FORM_HTML;
