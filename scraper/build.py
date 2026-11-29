@@ -62,6 +62,63 @@ def to_webp(products):
                     u = "img/" + dst.name
             out.append(u)
         p["images"] = out
+    fetch_remote(products)
+    make_thumbs(products)
+
+
+def fetch_remote(products):
+    """Фото с made-in-china скачиваются к нам (на сервере GitHub) — грузятся быстрее и не зависят от чужого сайта.
+    Если скачать не вышло, остаётся прежняя ссылка."""
+    import hashlib
+    try:
+        import requests
+        from PIL import Image
+    except ImportError:
+        return
+    sess = requests.Session()
+    sess.headers["User-Agent"] = "Mozilla/5.0"
+    fails = 0
+    for p in products:
+        out = []
+        for u in p.get("images") or []:
+            if u.startswith("http"):
+                name = "r_" + hashlib.md5(u.encode()).hexdigest()[:12] + ".webp"
+                dst = ROOT / "site" / "img" / name
+                if not dst.exists() and fails < 5:
+                    try:
+                        r = sess.get(u, timeout=20)
+                        r.raise_for_status()
+                        from io import BytesIO
+                        im = Image.open(BytesIO(r.content)).convert("RGB")
+                        im.thumbnail((1000, 1000))
+                        im.save(dst, "WEBP", quality=80, method=5)
+                    except Exception:
+                        fails += 1
+                if dst.exists():
+                    u = "img/" + name
+            out.append(u)
+        p["images"] = out
+
+
+def make_thumbs(products):
+    """Маленькие превью 480px для карточек каталога (полное фото — на странице товара)."""
+    from PIL import Image
+    (ROOT / "site" / "img" / "th").mkdir(parents=True, exist_ok=True)
+    for p in products:
+        im0 = (p.get("images") or [""])[0]
+        if not im0.startswith("img/"):
+            continue
+        src = ROOT / "site" / im0
+        dst = ROOT / "site" / "img" / "th" / (src.stem + ".webp")
+        if src.exists() and not dst.exists():
+            try:
+                im = Image.open(src).convert("RGB")
+                im.thumbnail((480, 480))
+                im.save(dst, "WEBP", quality=72, method=6)
+            except Exception:
+                continue
+        if dst.exists():
+            p["thumb"] = "img/th/" + dst.name
 
 
 def tracking_html():

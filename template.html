@@ -322,7 +322,7 @@ const PAGE=12;
 function fmt(n){return Number(n).toLocaleString('ru-RU').replace(/,/g,' ');}
 function priceHTML(p){if(!p.price)return '<small>Цена по запросу</small>';const from=p.price[0]==='~';return (from?'<small>от </small>':'')+fmt(p.price.replace('~',''))+'&nbsp;₸';}
 function askHref(p){return WA+encodeURIComponent('Здравствуйте! Интересует: '+p.name+' (код '+p.id+')');}
-function imgHTML(p){return p.images&&p.images.length?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+p.images[0]+'" onerror="this.remove()">':'';}
+let __imgN=0;function imgHTML(p){if(!(p.images&&p.images.length))return'';const s=p.thumb||p.images[0];const eager=__imgN++<8;return'<img '+(eager?'fetchpriority="high"':'loading="lazy"')+' decoding="async" referrerpolicy="no-referrer" alt="'+(p.name||'').replace(/"/g,'&quot;')+'" src="'+s+'" onerror="if(this.dataset.f){this.remove()}else{this.dataset.f=1;this.src=\''+p.images[0]+'\'}">';}
 function gname(k){const g=GROUPS.find(x=>x[0]===k);return g?g[1]:'';}
 function setupCatalog(tpl){
   const grid=document.getElementById('prodGrid'),q=document.getElementById('q'),pills=document.getElementById('pills'),empty=document.getElementById('empty'),more=document.getElementById('more'),found=document.getElementById('found');
