@@ -222,10 +222,13 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 .hero-ben li:before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 .hero h1{font-size:clamp(2rem,4.6vw,3.6rem)}
 .hero-form{width:100%;max-width:440px;justify-self:end}
-.hero{position:relative;background:#eef3fa url(/assets/hero-factory.webp) 70% center/cover no-repeat}
-.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(245,248,253,.97) 0%,rgba(245,248,253,.9) 40%,rgba(245,248,253,.35) 70%,rgba(245,248,253,.1) 100%)}
+.hero{position:relative;background:#081833 url(/assets/hero-factory.webp) 70% center/cover no-repeat;color:#fff}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,24,51,.94) 0%,rgba(8,24,51,.84) 40%,rgba(8,24,51,.5) 70%,rgba(8,24,51,.35) 100%)}
 .hero>.wrap{position:relative}
-@media(max-width:900px){.hero{background-image:url(/assets/hero-factory-m.webp)}.hero:before{background:rgba(245,248,253,.88)}}
+.hero h1{color:#fff}.hero h1 .grad{background:linear-gradient(90deg,#7fb6ff,#3d8bf5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{color:#c9d8ee}.hero .eyebrow{color:#9cc3fa}.hero .eyebrow:before{background:#9cc3fa}.hero-ben li{color:#fff}
+.hero .btn-line{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.4)}.hero .btn-line:hover{background:rgba(255,255,255,.14)}
+@media(max-width:900px){.hero{background-image:url(/assets/hero-factory-m.webp)}.hero:before{background:rgba(8,24,51,.86)}}
 .hdr-cta{display:flex;gap:8px}
 .nf{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:28px;background:#fff;border:1px dashed #b9cbe6;border-radius:20px;padding:20px 24px}
 .nf p{margin:4px 0 0;color:var(--muted)}
