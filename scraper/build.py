@@ -144,6 +144,51 @@ def tracking_html():
     return out
 
 
+def jpg_for(u):
+    """Многие площадки не принимают WebP — для фида отдаём JPG (исходник или копия в img/jpg/)."""
+    src = ROOT / "site" / u
+    for ext in (".jpg", ".jpeg", ".png"):
+        if src.with_suffix(ext).exists():
+            return u[: -len(src.suffix)] + ext
+    dst = ROOT / "site" / "img" / "jpg" / (src.stem + ".jpg")
+    if not dst.exists() and src.exists():
+        from PIL import Image
+        dst.parent.mkdir(exist_ok=True)
+        Image.open(src).convert("RGB").save(dst, "JPEG", quality=85)
+    return "img/jpg/" + dst.name if dst.exists() else u
+
+
+def write_feed(products, groups):
+    """YML-фид (формат Яндекс.Маркета) /feed.xml — для автозагрузки каталога на Пульс цен, Satu, All.biz и др.
+    Площадка сама забирает файл по ссылке и обновляет товары."""
+    from xml.sax.saxutils import escape as e
+    import datetime
+    base = "https://equipcngroup.com"
+    gid = {g: i + 1 for i, (g, _) in enumerate(groups)}
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           f'<yml_catalog date="{datetime.datetime.now():%Y-%m-%d %H:%M}"><shop>',
+           "<name>Equipcn</name><company>Equipcn — оборудование из Китая</company>",
+           f"<url>{base}/</url><currencies><currency id=\"KZT\" rate=\"1\"/></currencies><categories>"]
+    out += [f'<category id="{gid[g]}">{e(n)}</category>' for g, n in groups]
+    out.append("</categories><offers>")
+    for p in products:
+        price = re.sub(r"\D", "", str(p.get("price", "")))
+        imgs = [(base + "/" + jpg_for(i)) if not i.startswith("http") else i for i in p.get("images") or []][:10]
+        if not price or not imgs:
+            continue
+        d = re.sub(r"\n{2,}", "\n", p.get("desc") or "").strip()[:3000]
+        desc = ("Цена от " + f"{int(price):,}".replace(",", " ") + " ₸ без доставки, точную цену с доставкой рассчитает менеджер.\n\n"
+                + d + "\n\nПрямые поставки с заводов Китая. Договор, проверка перед отправкой, доставка по Казахстану и СНГ."
+                "\nТел.: +7 708 208-34-47, WhatsApp: +86 188 1130 9532")
+        out.append(f'<offer id="{p["id"]}" available="true"><url>{base}/p/{p["id"]}/</url><price>{price}</price>'
+                   f'<currencyId>KZT</currencyId><categoryId>{gid.get(p["cat"], len(groups))}</categoryId>'
+                   + "".join(f"<picture>{e(i)}</picture>" for i in imgs)
+                   + f"<name>{e(p['name'])}</name><vendor>Equipcn</vendor><country_of_origin>Китай</country_of_origin>"
+                   f"<description><![CDATA[{desc.replace(']]>', '')}]]></description><sales_notes>Цена от, без доставки</sales_notes></offer>")
+    out.append("</offers></shop></yml_catalog>")
+    (ROOT / "site" / "feed.xml").write_text("\n".join(out), "utf8")
+
+
 def main():
     curated = {}
     for line in (ROOT / "data" / "curated.txt").read_text("utf8").strip().splitlines():
@@ -200,6 +245,7 @@ def main():
     out = ROOT / "site" / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(html, "utf8")
+    write_feed(products, groups)
     new = [p for p in products if p["id"] not in curated]
     print(f"Страниц в sitemap: {n_urls}")
     print(f"Собрано: {len(products)} товаров, новых без ручной группы: {len(new)}")
