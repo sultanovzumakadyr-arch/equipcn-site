@@ -5,8 +5,8 @@
 import html, json, math, pathlib, datetime
 
 ROOT = pathlib.Path(__file__).parent
-OUT = ROOT.parent / "site" / "lazertruba"
-SITE = "https://equipcngroup.com/lazertruba"   # поменять на свой домен, когда будет куплен
+OUT = ROOT.parent.parent / "equipcn-laser"   # отдельный репозиторий sultanovzumakadyr-arch/equipcn-laser
+SITE = "https://laser.equipcngroup.com"   # отдельный сайт на поддомене
 BRAND = "Equipcn"
 WA_NUM = "8618811309532"   # WhatsApp
 TEL = "77082083447"          # телефон для звонков
