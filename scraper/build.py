@@ -129,8 +129,18 @@ def tracking_html():
     t = json.loads(tp.read_text("utf8")) if tp.exists() else {}
     ads, ga, gtm = (t.get(k, "").strip() for k in ("google_ads_id", "ga4_id", "gtm_id"))
     conv = {k: f"{ads}/{v}" for k, v in (t.get("conversions") or {}).items() if v and ads}
-    eq = {"endpoint": t.get("lead_endpoint", "").strip(), "conv": conv, "gtm": bool(gtm), "wa": "8618811309532"}
+    ym = "".join(ch for ch in str(t.get("ym_id", "")) if ch.isdigit())
+    eq = {"endpoint": t.get("lead_endpoint", "").strip(), "conv": conv, "gtm": bool(gtm), "wa": "77787586354"}
+    if ym:
+        eq["ym"] = int(ym)
     out = "<script>window.EQ_CFG=" + json.dumps(eq, ensure_ascii=False) + ";</script>"
+    if ym:  # Яндекс Метрика; цели: generate_lead (заявка отправлена), whatsapp_click, phone_click, form_start, form_error
+        out += ("<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};"
+                "m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}"
+                "k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})"
+                "(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');"
+                f"ym({ym},'init',{{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true}});</script>"
+                f"<noscript><div><img src=\"https://mc.yandex.ru/watch/{ym}\" style=\"position:absolute;left:-9999px\" alt=\"\"></div></noscript>")
     if gtm:
         out += ("<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
                 "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
@@ -179,7 +189,7 @@ def write_feed(products, groups):
         d = re.sub(r"\n{2,}", "\n", p.get("desc") or "").strip()[:3000]
         desc = ("Цена от " + f"{int(price):,}".replace(",", " ") + " ₸ без доставки, точную цену с доставкой рассчитает менеджер.\n\n"
                 + d + "\n\nПрямые поставки с заводов Китая. Договор, проверка перед отправкой, доставка по Казахстану и СНГ."
-                "\nТел.: +7 708 208-34-47, WhatsApp: +86 188 1130 9532")
+                "\nТел.: +7 708 208-34-47, WhatsApp: +7 778 758-63-54")
         out.append(f'<offer id="{p["id"]}" available="true"><url>{base}/p/{p["id"]}/</url><price>{price}</price>'
                    f'<currencyId>KZT</currencyId><categoryId>{gid.get(p["cat"], len(groups))}</categoryId>'
                    + "".join(f"<picture>{e(i)}</picture>" for i in imgs)

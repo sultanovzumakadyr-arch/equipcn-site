@@ -1,10 +1,10 @@
 /* Equipcn: заявки, UTM, аналитика. Подключается на всех страницах сайта.
    Настройки приходят из window.EQ_CFG (вставляет build.py из data/tracking.json):
-   {endpoint, conv:{form,whatsapp,phone}, gtm:boolean, wa:'8618811309532'} */
+   {endpoint, conv:{form,whatsapp,phone}, gtm:boolean, wa:'77787586354'} */
 (function () {
   'use strict';
   var CFG = window.EQ_CFG || {};
-  var WA = 'https://wa.me/' + (CFG.wa || '8618811309532');
+  var WA = 'https://wa.me/' + (CFG.wa || '77787586354');
   var LS = window.localStorage, SS = window.sessionStorage;
   function get(s, k) { try { return JSON.parse(s.getItem(k) || 'null'); } catch (e) { return null; } }
   function set(s, k, v) { try { s.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -28,6 +28,7 @@
       if (CFG.gtm) { (window.dataLayer = window.dataLayer || []).push(Object.assign({event: name}, params)); }
       else if (window.gtag) { gtag('event', name, params); }
     } catch (e) {}
+    try { if (CFG.ym && window.ym) ym(CFG.ym, 'reachGoal', name, params); } catch (e) {}
   }
   function adsConv(kind, extra) {
     var c = (CFG.conv || {})[kind];
