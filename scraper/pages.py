@@ -95,7 +95,7 @@ def page(title, desc, canonical, body, head_extra="", image=None):
 <footer><div class="wrap">© 2026 Equipcn · Промышленное оборудование из Китая под ключ · Алматы, ул. Жандосова, 4В · <a href="tel:+77082083447">{PHONE}</a> · WhatsApp <a href="https://wa.me/8618811309532">+86 188 1130 9532</a> · <a href="mailto:zhuma675@gmail.com">zhuma675@gmail.com</a> · Доставка по Казахстану и СНГ
 <div class="dirs">{{DIRS}}</div><div class="dirs">{{LANDS}}</div><p><a href="/privacy">Политика обработки данных</a></p></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
-<script defer src="/assets/lead.js?v=2"></script>
+<script defer src="/assets/lead.js?v=3"></script>
 </body></html>"""
 
 

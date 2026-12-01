@@ -49,8 +49,8 @@
     var id = 'lf' + Math.random().toString(36).slice(2, 7);
     return '<form class="lf" data-lead novalidate>' +
       (o.title ? '<div class="lf-t">' + o.title + '</div>' : '') +
-      '<label for="' + id + 'n">Какое оборудование вам необходимо?<textarea id="' + id + 'n" name="need" rows="2" maxlength="2000" placeholder="' + esc(o.ph || 'Например: линия газоблоков 100 м³/сутки или ссылка/модель') + '">' + (o.need ? esc(o.need) : '') + '</textarea></label>' +
-      '<label for="' + id + 'p">Номер телефона<input id="' + id + 'p" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></label>' +
+      '<label for="' + id + 'p">Ваш номер телефона<input id="' + id + 'p" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></label>' +
+      '<label for="' + id + 'n">Какое оборудование нужно? <small>(необязательно)</small><input id="' + id + 'n" name="need" maxlength="2000" placeholder="' + esc(o.ph || 'Например: линия газоблоков') + '" value="' + (o.need ? esc(o.need) : '') + '"></label>' +
       '<label class="lf-file" for="' + id + 'f"><input id="' + id + 'f" name="file" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"><span>📎 Прикрепить фото или ТЗ <small>(необязательно, до 10 МБ)</small></span></label>' +
       '<input type="hidden" name="product" value="' + esc(o.product || '') + '">' +
       '<input class="lf-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
@@ -128,7 +128,6 @@
       var file = fileIn && fileIn.files[0];
       out.className = 'lf-out';
       if (phone.replace(/\D/g, '').length < 10) { out.textContent = 'Укажите номер телефона, чтобы мы могли с вами связаться.'; out.classList.add('err'); f.phone.focus(); return; }
-      if (!need && !product && !file) { out.textContent = 'Напишите, какое оборудование нужно, или прикрепите фото.'; out.classList.add('err'); f.need.focus(); return; }
       var wa = WA + '?text=' + encodeURIComponent(waText(need, phone, product));
       if (!CFG.endpoint) { // приём заявок ещё не подключён — передаём заявку через WhatsApp
         out.innerHTML = 'Остался один шаг: <a class="btn btn-main" target="_blank" rel="noopener" href="' + wa + '">Отправить заявку в WhatsApp</a>';
