@@ -74,7 +74,34 @@
   function waText(need, phone, product) {
     return 'Здравствуйте! Заявка с сайта equipcngroup.com\nЧто нужно: ' + (need || '—') + (product ? '\nТовар: ' + product : '') + '\nТелефон: ' + phone;
   }
-  function send(payload) {
+  var FS = /formsubmit\.co/.test(CFG.endpoint || '');
+  // FormSubmit: заявка приходит письмом на почту (Gmail), файл — вложением
+  function sendMail(p, file) {
+    var u = p.utm || {}, fd = new FormData();
+    var id = 'L' + Date.now().toString(36).toUpperCase();
+    fd.append('_subject', 'Заявка с сайта equipcngroup.com: ' + String(p.product || p.need || 'оборудование').slice(0, 60));
+    fd.append('_template', 'table');
+    fd.append('_captcha', 'false');
+    fd.append('_honey', p.website || '');
+    fd.append('Телефон', p.phone);
+    fd.append('Что нужно', p.need || '—');
+    if (p.product) fd.append('Товар', p.product);
+    fd.append('Страница заявки', p.page);
+    if (p.landing) fd.append('Первая страница визита', p.landing);
+    if (p.referrer) fd.append('Откуда пришёл', p.referrer);
+    var us = Object.keys(u).map(function (k) { return k + '=' + u[k]; }).join(', ');
+    if (us) fd.append('UTM', us);
+    fd.append('Устройство', p.device || '');
+    fd.append('ID заявки', id);
+    if (file) fd.append('attachment', file, file.name);
+    var ac = window.AbortController ? new AbortController() : null;
+    if (ac) setTimeout(function () { ac.abort(); }, 45000);
+    return fetch(CFG.endpoint, {method: 'POST', headers: {'Accept': 'application/json'}, body: fd, signal: ac ? ac.signal : undefined})
+      .then(function (r) { return r.json(); })
+      .then(function (r) { return {ok: !!r && String(r.success) === 'true', id: id, error: r && r.message}; });
+  }
+  function send(payload, file) {
+    if (FS) return sendMail(payload, file);
     return fetch(CFG.endpoint, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(payload), redirect: 'follow'})
       .then(function (r) { return r.json(); });
   }
@@ -109,12 +136,12 @@
       }
       btn.disabled = true; btn.textContent = 'Отправляем…';
       var land = get(SS, 'eq_land') || {}, src = get(LS, 'eq_src') || {};
-      readFile(file).then(function (fd) {
+      (FS ? (file && file.size > 10 * 1024 * 1024 ? Promise.reject('size') : Promise.resolve(null)) : readFile(file)).then(function (fd) {
         var p = {need: need, phone: phone, product: product, page: location.href.split('#')[0], landing: src.page || land.page || '',
           referrer: src.ref || land.ref || '', utm: utm(), device: (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop') + ' · ' + navigator.language,
           website: f.website ? f.website.value : '', t_fill: Date.now() - t0};
         if (fd) { p.file_name = fd.name; p.file_type = fd.type; p.file_b64 = fd.b64; }
-        return send(p).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
+        return send(p, file).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
       }).then(function (r) {
         if (!r || !r.ok) throw new Error(r && r.error || 'server');
         var done = get(SS, 'eq_leads') || [];
@@ -155,7 +182,7 @@
   /* ---------- блок доверия: проекты, отзывы, команда, видео, реквизиты из Google Таблицы ---------- */
   function trust() {
     var box = document.getElementById('trust');
-    if (!box || !CFG.endpoint) return;
+    if (!box || !CFG.endpoint || FS) return;
     fetch(CFG.endpoint + '?content=1').then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.ok) return;
       var h = '';
