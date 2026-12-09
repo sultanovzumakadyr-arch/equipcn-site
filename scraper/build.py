@@ -142,16 +142,39 @@ def tracking_html():
                 f"ym({ym},'init',{{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true}});</script>"
                 f"<noscript><div><img src=\"https://mc.yandex.ru/watch/{ym}\" style=\"position:absolute;left:-9999px\" alt=\"\"></div></noscript>")
     if gtm:
+        out += "<!-- Google Tag Manager -->"
         out += ("<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
                 "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
                 "j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})"
-                f"(window,document,'script','dataLayer','{gtm}');</script>")
+                f"(window,document,'script','dataLayer','{gtm}');</script><!-- End Google Tag Manager -->")
     tags = [i for i in (ads, "" if gtm else ga) if i]
     if tags:
         out += ("<script async src=\"https://www.googletagmanager.com/gtag/js?id=" + tags[0] + "\"></script>"
                 "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());"
                 + "".join(f"gtag('config','{i}');" for i in tags) + "</script>")
     return out
+
+
+def gtm_body_all():
+    """Вторая часть кода GTM (noscript) — сразу после <body> на всех страницах сайта."""
+    tp = ROOT / "data" / "tracking.json"
+    gtm = (json.loads(tp.read_text("utf8")).get("gtm_id", "") if tp.exists() else "").strip()
+    if not gtm:
+        return
+    tag = (f'<!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id={gtm}" '
+           'height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->')
+    for f in (ROOT / "site").rglob("*.html"):
+        if "lazertruba" in f.parts:  # там только переадресация на laser.equipcngroup.com
+            continue
+        h = f.read_text("utf8")
+        if "googletagmanager.com/ns.html" in h or "<body" not in h:
+            continue
+        # основной код GTM — как можно выше в <head>, сразу после meta charset (по инструкции Google)
+        m = re.search(r"<!-- Google Tag Manager -->.*?<!-- End Google Tag Manager -->", h, re.S)
+        if m and '<meta charset="utf-8">' in h:
+            h = h.replace(m.group(0), "", 1).replace('<meta charset="utf-8">', '<meta charset="utf-8">' + m.group(0), 1)
+        h = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + tag, h, count=1)
+        f.write_text(h, "utf8")
 
 
 def jpg_for(u):
@@ -256,6 +279,7 @@ def main():
     out.parent.mkdir(exist_ok=True)
     out.write_text(html, "utf8")
     write_feed(products, groups)
+    gtm_body_all()
     new = [p for p in products if p["id"] not in curated]
     print(f"Страниц в sitemap: {n_urls}")
     print(f"Собрано: {len(products)} товаров, новых без ручной группы: {len(new)}")

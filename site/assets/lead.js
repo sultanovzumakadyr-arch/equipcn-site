@@ -11,7 +11,9 @@
 
   /* ---------- UTM и источник визита: сохраняем между страницами (90 дней) ---------- */
   var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'yclid', 'fbclid'];
+  function noConsent() { try { return LS.getItem('eq_consent') === 'denied'; } catch (e) { return false; } }
   (function captureUtm() {
+    if (noConsent()) { try { LS.removeItem('eq_utm'); LS.removeItem('eq_src'); } catch (e) {} return; }
     var q = new URLSearchParams(location.search), u = {}, any = false;
     KEYS.forEach(function (k) { var v = q.get(k); if (v) { u[k] = v.slice(0, 200); any = true; } });
     if (any) set(LS, 'eq_utm', {v: u, t: Date.now()});
@@ -35,6 +37,14 @@
     if (c && window.gtag) try { gtag('event', 'conversion', Object.assign({send_to: c}, extra || {})); } catch (e) {}
   }
   window.EQ = {ev: ev};
+  // одна заявка = одно событие generate_lead (помним последние 50 ID заявок, в т.ч. между вкладками и перезагрузками)
+  function firstLead(id) {
+    if (!id) return false;
+    var done = get(LS, 'eq_leads') || [];
+    if (done.indexOf(id) >= 0) return false;
+    done.push(id); set(LS, 'eq_leads', done.slice(-50));
+    return true;
+  }
 
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a');
@@ -111,7 +121,7 @@
     var q = get(LS, 'eq_queue') || [];
     if (!q.length || !CFG.endpoint) return;
     set(LS, 'eq_queue', []);
-    q.forEach(function (p) { send(p).then(function (r) { if (r && r.ok) ev('generate_lead', {lead_id: r.id, retry: true}); }).catch(function () { var x = get(LS, 'eq_queue') || []; x.push(p); set(LS, 'eq_queue', x); }); });
+    q.forEach(function (p) { send(p).then(function (r) { if (r && r.ok && firstLead(r.id)) { ev('generate_lead', {lead_id: r.id, transaction_id: r.id, retry: true}); adsConv('form', {transaction_id: r.id}); } }).catch(function () { var x = get(LS, 'eq_queue') || []; x.push(p); set(LS, 'eq_queue', x); }); });
   })();
 
   function bind(f) {
@@ -144,10 +154,8 @@
         return send(p, file).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
       }).then(function (r) {
         if (!r || !r.ok) throw new Error(r && r.error || 'server');
-        var done = get(SS, 'eq_leads') || [];
-        if (done.indexOf(r.id) < 0) { // одна заявка = одна конверсия
-          done.push(r.id); set(SS, 'eq_leads', done);
-          ev('generate_lead', {lead_id: r.id, form_location: formPlace(f), currency: 'KZT', value: 1});
+        if (firstLead(r.id)) { // одна заявка = одна конверсия
+          ev('generate_lead', {lead_id: r.id, transaction_id: r.id, form_location: formPlace(f), currency: 'KZT', value: 1});
           adsConv('form', {transaction_id: r.id});
         }
         f.innerHTML = '<div class="lf-ok"><b>Спасибо! Ваша заявка принята.</b><p>Наш специалист свяжется с вами для уточнения деталей.</p>' +
