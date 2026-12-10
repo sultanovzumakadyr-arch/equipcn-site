@@ -73,7 +73,7 @@ def price_parts(price):
     p = str(price or "").strip()
     n = int(re.sub(r"\D", "", p) or 0)
     if not n:
-        return None, "Цена по запросу"
+        return None, "Цену уточняйте у менеджера"
     txt = f"{n:,}".replace(",", " ") + " ₸"
     return n, ("от " + txt if p.startswith("~") else txt)
 
@@ -156,7 +156,7 @@ def build(products, groups, out_dir, tracking="", logo=None):
         n, ptxt = price_parts(p.get("price"))
         ims = [img_url(u) for u in (p.get("images") or [])]
         desc_txt = re.sub(r"\s+", " ", p.get("desc") or "").strip()
-        meta = f"{name} — {ptxt.lower() if n else 'цена по запросу'}. Напрямую с завода в Китае, доставка по Казахстану и СНГ. " + desc_txt
+        meta = f"{name} — {ptxt.lower() if n else 'цену уточняйте у менеджера'}. Напрямую с завода в Китае, доставка по Казахстану и СНГ. " + desc_txt
         meta = meta[:157].rsplit(" ", 1)[0] + "…" if len(meta) > 160 else meta
         gal = ""
         if ims:
