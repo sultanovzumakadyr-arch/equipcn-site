@@ -135,6 +135,14 @@ dialog#pd::backdrop{background:rgba(11,30,70,.45);backdrop-filter:blur(4px)}
 .wi b{display:block;font-size:1.15rem;font-weight:600;margin-top:10px}.wi p{color:var(--muted);margin-top:4px}
 @media(max-width:860px){.why{grid-template-columns:1fr 1fr}.wi{padding-left:20px!important;border-left:0!important}}@media(max-width:560px){.why{grid-template-columns:1fr}}
 /* timeline */
+.about{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:start}
+.about h2{font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:800;margin:14px 0 18px}
+.about .ab-t p{color:var(--muted);margin:0 0 14px;font-size:1.02rem;line-height:1.6}.about .ab-t p b{color:var(--ink,#0b1b33)}
+.ab-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ab-c{border:1px solid var(--edge);border-radius:18px;background:var(--glass);padding:20px}
+.ab-c b{display:block;font-family:var(--display);font-size:1.05rem;margin-bottom:6px}.ab-c span{color:var(--muted);font-size:.92rem;line-height:1.5}
+.ab-c.wide{grid-column:1/-1}
+@media(max-width:860px){.about{grid-template-columns:1fr;gap:26px}}@media(max-width:480px){.ab-cards{grid-template-columns:1fr}}
 .tl{display:grid;grid-template-columns:.8fr 1.2fr;gap:50px}
 .tl .stick{position:sticky;top:30px;align-self:start}
 .tl .stick h2{font-size:clamp(2rem,4vw,3.2rem);font-weight:800;margin-top:14px}.tl .stick p{color:var(--muted);margin:16px 0 26px}
@@ -243,7 +251,7 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 </style><script>window.EQ_CFG={"endpoint": "https://formsubmit.co/ajax/zhuma675@gmail.com", "conv": {}, "gtm": true, "wa": "77787586354"};</script></head><body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NK97GKV7" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->
 <header><div class="wrap">
   <a class="logo" href="#top"><svg class="" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><g fill="var(--logo)" transform="rotate(22.5 24 24)"><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="9.6" fill="#fff"/><path d="M19.6 24.6l3.4 3.4 6.6-7.6" fill="none" stroke="var(--logo)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>equipcn</b></a>
-  <nav class="nav"><a href="#directions">Направления</a><a href="#catalog">Каталог</a><a href="#how">Как работаем</a><a href="#faq">Вопросы</a><a href="#contact">Контакты</a></nav>
+  <nav class="nav"><a href="#directions">Направления</a><a href="#catalog">Каталог</a><a href="#about">О нас</a><a href="#how">Как работаем</a><a href="#faq">Вопросы</a><a href="#contact">Контакты</a></nav>
   <div class="hdr-cta"><a class="btn btn-line hdr-tel" href="tel:+77082083447" style="padding:11px 18px">+7 708 208-34-47</a><a class="btn btn-main hdr-calc" href="#lead" style="padding:11px 18px">Получить расчёт</a></div>
 </div></header>
 <main id="top">
@@ -285,6 +293,21 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 <section class="block" style="padding-top:0"><div class="wrap">
   <div class="head"><div><span class="eyebrow">Почему Equipcn</span><h2>Работаем напрямую с производителями</h2></div></div>
   <div class="why"><div class="wi"><span class="num">01</span><b>Проверенные заводы</b><p>Работаем только с производителями, которых проверили сами.</p></div><div class="wi"><span class="num">02</span><b>Без лишних наценок</b><p>Покупаем напрямую у завода, без цепочки посредников.</p></div><div class="wi"><span class="num">03</span><b>Контроль качества</b><p>Проверяем оборудование на каждом этапе — до отгрузки.</p></div><div class="wi"><span class="num">04</span><b>Широкий выбор</b><p>От одного станка до полной производственной линии.</p></div><div class="wi"><span class="num">05</span><b>Быстрая доставка</b><p>Логистика из Китая до вашего объекта в Казахстане и странах СНГ.</p></div><div class="wi"><span class="num">06</span><b>Долгосрочно</b><p>Строим партнёрство, а не разовые сделки.</p></div></div>
+</div></section>
+
+<section class="block" id="about" style="padding-top:0"><div class="wrap about">
+  <div class="ab-t"><span class="eyebrow">О нас</span><h2>Equipcn — снабжение предприятий из Китая под ключ</h2>
+    <p>Мы подбираем и поставляем промышленное оборудование, производственные линии, комплектующие и сырьё напрямую с заводов Китая. Клиент описывает задачу — мы находим производителя, проверяем его, согласуем цену и условия, контролируем качество до отгрузки и доставляем с полным пакетом документов.</p>
+    <p>Руководитель компании <b>Жумакадыр</b> учился в Китае, в Пекинском транспортном университете по специальности «логистика», говорит по-китайски и работал переводчиком на переговорах и выездах на китайские заводы. Поэтому мы общаемся с заводами напрямую, без посредников и переводчиков.</p>
+    <p>Офис — в Алматы. Работаем с компаниями Казахстана, Кыргызстана, России и других стран СНГ.</p>
+    <div class="ctas" style="margin-top:8px"><a class="btn btn-main" href="#lead2">Обсудить задачу</a><a class="btn btn-line" href="#how">Как мы работаем</a></div></div>
+  <div class="ab-cards">
+    <div class="ab-c"><b>Подбор и проверка завода</b><span>Ищем производителей под ваше ТЗ, проверяем документы и производство.</span></div>
+    <div class="ab-c"><b>Цена и договор</b><span>Согласуем цену и условия с заводом, работаем по договору.</span></div>
+    <div class="ab-c"><b>Контроль качества</b><span>Проверяем оборудование до отгрузки — фото и видео для вас.</span></div>
+    <div class="ab-c"><b>Доставка и документы</b><span>Логистика до вашего объекта, документы для бухгалтерии.</span></div>
+    <div class="ab-c wide"><b>Офис в Алматы</b><span>ул. Жандосова, 4В · <a href="tel:+77082083447">+7 708 208-34-47</a> · zhuma675@gmail.com</span></div>
+  </div>
 </div></section>
 
 <section class="block" id="trust" hidden style="padding-top:0"><div class="wrap">
