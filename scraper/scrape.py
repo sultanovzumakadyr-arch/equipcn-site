@@ -1,4 +1,6 @@
-"""Сборщик каталога с сайта на Сату (equipcngroup.com).
+"""Сборщик каталога магазина Equipcn на Сату (https://satu.kz/c727753-equipcn.html).
+
+До 11.12.2026 магазин был на домене equipcngroup.com; теперь там наш сайт, поэтому читаем satu.kz.
 
 Проходит по всем страницам каталога, открывает каждый товар и сохраняет:
 название, цену, полное описание и фотографии.
@@ -9,11 +11,13 @@ import json, re, time, pathlib, sys
 import requests
 from bs4 import BeautifulSoup
 
-BASE = "https://equipcngroup.com"
+BASE = "https://satu.kz"
+STORE = "c727753-equipcn"   # страница продавца на Сату
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMG_DIR = ROOT / "site" / "img"
 OUT = ROOT / "data" / "scraped.json"
 MAX_IMAGES = 6
+MAX_IMAGES_NEW = 3   # для новых товаров — до 3 фото, чтобы репозиторий не разрастался
 S = requests.Session()
 S.headers.update({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
@@ -38,8 +42,8 @@ def get(url, tries=4):
 def list_products():
     found = {}
     page = 1
-    while page < 60:
-        url = f"{BASE}/product_list" + ("" if page == 1 else f"/page_{page}")
+    while page < 80:
+        url = f"{BASE}/{STORE}.html" if page == 1 else f"{BASE}/{STORE};{page}.html"
         r = get(url)
         if not r:
             break
@@ -148,6 +152,8 @@ def main():
             if pid in old:
                 result.append(old[pid])
             continue
+        if pid not in old:
+            p["img_ids"] = p["img_ids"][:MAX_IMAGES_NEW]
         p["images"] = download_images(p)
         result.append(p)
         print(f"[{i}/{len(links)}] {p['name'][:60]} — фото: {len(p['images'])}, описание: {len(p['desc'])} симв.")

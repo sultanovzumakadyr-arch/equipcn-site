@@ -232,6 +232,12 @@ def main():
     hp = ROOT / "data" / "hidden.txt"
     hidden = set(hp.read_text("utf8").split()) if hp.exists() else set()
     scraped = [x for x in scraped if x["id"] not in hidden]
+    # решение владельца 24.11: спецтехнику, подъёмное оборудование, электроинструмент и мотопомпы на сайт не берём
+    # (только для новых товаров с Сату; проверенные вручную позиции из curated.txt не трогаем)
+    EXCLUDE = re.compile(r"экскаватор|погрузчик|ножничн\w* подъ|самоходн\w* подъ|автовышк|вышка-тур|кран[- ]|кран-балк|тельфер|"
+                         r"электротал|\bтал[ьи]\b|штабел[её]р|бульдозер|грейдер|каток дорож|самосвал|спецтехник|мотопомп|"
+                         r"перфоратор|\bдрел|шуруповерт|шуруповёрт|болгарк|углошлиф|электроинструмент|лобзик|бензопил", re.I)
+    scraped = [x for x in scraped if x["id"] in curated or not EXCLUDE.search(x.get("name", ""))]
     products = []
     if scraped:
         for s in scraped:
