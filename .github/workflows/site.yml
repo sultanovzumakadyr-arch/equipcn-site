@@ -33,6 +33,8 @@ jobs:
       - name: Собрать каталог с Сату
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scrape)
         run: python scraper/scrape.py
+        timeout-minutes: 25
+        continue-on-error: true
       - name: Собрать сайт
         run: python scraper/build.py
       - name: Сохранить собранные данные и фото в репозиторий
