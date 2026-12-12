@@ -18,9 +18,37 @@
     KEYS.forEach(function (k) { var v = q.get(k); if (v) { u[k] = v.slice(0, 200); any = true; } });
     if (any) set(LS, 'eq_utm', {v: u, t: Date.now()});
     var ref = document.referrer && document.referrer.indexOf(location.host) < 0 ? document.referrer : '';
-    if (!get(SS, 'eq_land')) set(SS, 'eq_land', {page: location.href.split('#')[0], ref: ref});
-    if (any || ref) set(LS, 'eq_src', {page: location.href.split('#')[0], ref: ref, t: Date.now()});
+    var ch = channelOf(ref, any ? u : {});
+    if (!get(SS, 'eq_land')) {
+      set(SS, 'eq_land', {page: location.href.split('#')[0], ref: ref, ch: ch});
+      // один раз за визит: канал прихода (без персональных данных) — для отчётов по нейросетям и поиску
+      try { if (CFG.gtm) (window.dataLayer = window.dataLayer || []).push({event: 'traffic_source', traffic_channel: ch, landing_page: location.pathname}); } catch (e) {}
+    }
+    if (any || ref) set(LS, 'eq_src', {page: location.href.split('#')[0], ref: ref, ch: ch, t: Date.now()});
   })();
+  /* канал прихода: нейросети, поиск, реклама. Часть переходов из нейросетей приходит без referrer — они попадут в «Прямой заход». */
+  function channelOf(ref, u) {
+    var h = ''; try { h = ref ? new URL(ref).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+    var s = String(u.utm_source || '').toLowerCase(), m = String(u.utm_medium || '').toLowerCase();
+    if (u.gclid || /cpc|ppc|paid/.test(m) && /google/.test(s)) return 'Google Ads';
+    if (u.yclid) return 'Яндекс Директ';
+    var ai = [[/(^|\.)(chatgpt\.com|chat\.openai\.com|openai\.com)$/, /chatgpt|openai/, 'ChatGPT'],
+              [/(^|\.)(gemini\.google\.com|bard\.google\.com)$/, /gemini|bard/, 'Gemini'],
+              [/(^|\.)perplexity\.ai$/, /perplexity/, 'Perplexity'],
+              [/(^|\.)claude\.ai$/, /claude|anthropic/, 'Claude'],
+              [/(^|\.)(copilot\.microsoft\.com|copilot\.cloud\.microsoft)$/, /copilot/, 'Microsoft Copilot'],
+              [/(^|\.)(deepseek\.com|chat\.deepseek\.com)$/, /deepseek/, 'DeepSeek'],
+              [/(^|\.)(alice\.yandex\.ru)$/, /alice|alisa/, 'Алиса (Яндекс)']];
+    for (var i = 0; i < ai.length; i++) if (ai[i][0].test(h) || ai[i][1].test(s)) return ai[i][2];
+    if (s) return 'Метка: ' + s.slice(0, 40);
+    if (/(^|\.)google\./.test(h)) return 'Google Organic';
+    if (/(^|\.)bing\.com$/.test(h)) return 'Bing Organic';
+    if (/(^|\.)(yandex\.|ya\.ru)/.test(h)) return 'Яндекс Organic';
+    if (/(instagram|facebook|threads|tiktok|t\.me|telegram|whatsapp|vk\.com|youtube)/.test(h)) return 'Соцсети: ' + h;
+    if (h) return 'Сайт: ' + h;
+    return 'Прямой заход';
+  }
+  function channel() { var l = get(SS, 'eq_land') || {}, s = get(LS, 'eq_src') || {}; return s.ch || l.ch || 'Прямой заход'; }
   function utm() { var x = get(LS, 'eq_utm'); return x && Date.now() - x.t < 90 * 864e5 ? x.v : {}; }
 
   /* ---------- события аналитики (без дублей) ---------- */
@@ -100,6 +128,7 @@
     fd.append('Страница заявки', p.page);
     if (p.landing) fd.append('Первая страница визита', p.landing);
     if (p.referrer) fd.append('Откуда пришёл', p.referrer);
+    if (p.channel) fd.append('Канал', p.channel);
     var us = Object.keys(u).map(function (k) { return k + '=' + u[k]; }).join(', ');
     if (us) fd.append('UTM', us);
     fd.append('Устройство', p.device || '');
@@ -149,13 +178,13 @@
       (FS ? (file && file.size > 10 * 1024 * 1024 ? Promise.reject('size') : Promise.resolve(null)) : readFile(file)).then(function (fd) {
         var p = {need: need, phone: phone, product: product, page: location.href.split('#')[0], landing: src.page || land.page || '',
           referrer: src.ref || land.ref || '', utm: utm(), device: (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop') + ' · ' + navigator.language,
-          website: f.website ? f.website.value : '', t_fill: Date.now() - t0};
+          website: f.website ? f.website.value : '', t_fill: Date.now() - t0, channel: channel()};
         if (fd) { p.file_name = fd.name; p.file_type = fd.type; p.file_b64 = fd.b64; }
         return send(p, file).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
       }).then(function (r) {
         if (!r || !r.ok) throw new Error(r && r.error || 'server');
         if (firstLead(r.id)) { // одна заявка = одна конверсия
-          ev('generate_lead', {lead_id: r.id, transaction_id: r.id, form_location: formPlace(f), currency: 'KZT', value: 1});
+          ev('generate_lead', {lead_id: r.id, transaction_id: r.id, form_location: formPlace(f), currency: 'KZT', value: 1, traffic_channel: channel()});
           adsConv('form', {transaction_id: r.id});
         }
         f.innerHTML = '<div class="lf-ok"><b>Спасибо! Ваша заявка принята.</b><p>Наш специалист свяжется с вами для уточнения деталей.</p>' +

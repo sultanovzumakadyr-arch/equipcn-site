@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Equipcn — переходим на новый сайт</title><meta name="robots" content="noindex">
+<title>Страница не найдена — EQUIP CN GROUP</title><meta name="robots" content="noindex">
 <script>
 (function(){
   var p=location.pathname, to='/';
@@ -10,10 +10,13 @@
   if(m) to='/p/'+m[1];
   else if(gm&&g[gm[1]]) to='/#cat-'+g[gm[1]];
   else if(/product_list|\/g\d+/.test(p)) to='/#catalog';
+  else if(/^\/about\/?$/.test(p)) to='/about';
+  else if(/^\/(voprosy|projects)\/?$/.test(p)) to='/'+p.replace(/\//g,'');
+  else if(/^\/[a-z-]+\/$/.test(p)) to=p.replace(/\/$/,'');      // адрес со слешем на конце: /stanki-iz-kitaya/ → /stanki-iz-kitaya
   else if(/contacts|delivery|about|info/.test(p)) to='/#contact';
   location.replace(to);
 })();
 </script></head>
 <body style="font-family:system-ui,sans-serif;padding:40px;text-align:center;color:#0f1d33"><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NK97GKV7" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->
-<p>Переходим на новый сайт Equipcn…</p><p><a href="/">Открыть главную</a></p>
+<p>Страница не найдена — переходим на нужную страницу EQUIP CN GROUP…</p><p><a href="/">Открыть главную</a></p>
 </body></html>

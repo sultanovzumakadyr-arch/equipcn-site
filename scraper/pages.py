@@ -18,7 +18,8 @@ CSS = """
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--body)}
 a{color:var(--logo)}.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 header{background:#fff;border-bottom:1px solid var(--edge)}header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
-.logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--navy);font:800 1.3rem var(--display)}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--navy);font:800 1.05rem var(--display);letter-spacing:.02em;white-space:nowrap}
+.pnav{display:flex;gap:18px;font-size:.95rem}.pnav a{color:var(--text);text-decoration:none}.pnav a:hover{color:var(--logo)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:13px 22px;font-weight:600;text-decoration:none;border:0}
 .btn.wa{background:var(--accent);color:#fff}.btn.tel{background:#fff;color:var(--navy);border:1px solid var(--edge)}
 .crumbs{font-size:.88rem;color:var(--muted);margin:18px 0}.crumbs a{color:var(--muted)}
@@ -84,16 +85,16 @@ def page(title, desc, canonical, body, head_extra="", image=None):
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{canonical}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Equipcn"><meta property="og:title" content="{esc(title)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="EQUIP CN GROUP"><meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{esc(og)}">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/lead.css"><style>{CSS}</style>{head_extra}</head><body>
-<header><div class="wrap"><a class="logo" href="/">{LOGO}equipcn</a><div style="display:flex;gap:8px"><a class="btn tel hide-m" href="tel:+77082083447">{PHONE}</a><a class="btn wa" href="#lead">Получить расчёт</a></div></div></header>
+<header><div class="wrap"><a class="logo" href="/">{LOGO}EQUIP CN GROUP</a><nav class="pnav hide-m"><a href="/#catalog">Каталог</a><a href="/about">О компании</a><a href="/voprosy">Вопросы</a></nav><div style="display:flex;gap:8px"><a class="btn tel hide-m" href="tel:+77082083447">{PHONE}</a><a class="btn wa" href="#lead">Получить расчёт</a></div></div></header>
 <main class="wrap">{body}</main>
-<footer><div class="wrap">© 2020–2026 Equipcn · Промышленное оборудование из Китая под ключ · Алматы, ул. Жандосова, 4В · <a href="tel:+77082083447">{PHONE}</a> · WhatsApp <a href="https://wa.me/77787586354">+7 778 758-63-54</a> · <a href="mailto:zhuma675@gmail.com">zhuma675@gmail.com</a> · Доставка по Казахстану и СНГ
-<div class="dirs">{{DIRS}}</div><div class="dirs">{{LANDS}}</div><p><a href="/privacy">Политика обработки данных</a></p></div></footer>
+<footer><div class="wrap">© 2020–2026 EQUIP CN GROUP · Подбор и поставка промышленного оборудования из Китая · Алматы, ул. Жандосова, 4В · <a href="tel:+77082083447">{PHONE}</a> · WhatsApp <a href="https://wa.me/77787586354">+7 778 758-63-54</a> · <a href="mailto:zhuma675@gmail.com">zhuma675@gmail.com</a> · Доставка по Казахстану и СНГ
+<div class="dirs">{{DIRS}}</div><div class="dirs">{{LANDS}}</div><div class="dirs">{{SEO_LINKS}}</div><div class="dirs">{{SUB_LINKS}}</div><p><a href="/about">О компании</a> · <a href="/voprosy">Вопросы и ответы</a> · <a href="/privacy">Политика обработки данных</a></p></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
 <script defer src="/assets/lead.js?v=4"></script>
 </body></html>"""
@@ -135,7 +136,7 @@ def build(products, groups, out_dir, tracking="", logo=None):
             im = p.get("images") or []
             pic = f'<img loading="lazy" src="{esc(img_url(im[0]))}" alt="{esc(p["name"])}">' if im else '<div class="ph"></div>'
             cards.append(f'<a class="it" href="/p/{esc(p["id"])}">{pic}<b>{esc(p["name"])}</b><span>{esc(ptxt)}</span></a>')
-        title = f"{v} из Китая — купить в Казахстане | Equipcn"
+        title = f"{v} из Китая — купить в Казахстане | EQUIP CN GROUP"
         desc = (f"{v}: {len(items)} позиций напрямую с заводов Китая. "
                 f"Подбор под задачу, под ключ, доставка по Казахстану и СНГ. Цены и КП в WhatsApp.")
         body = (f'<div class="crumbs"><a href="/">Главная</a> / {esc(v)}</div><h1>{esc(v)}</h1>'
@@ -146,12 +147,19 @@ def build(products, groups, out_dir, tracking="", logo=None):
         ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Главная", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": v, "item": f"{SITE}/c/{k}"}]}
-        h = page(title, desc, f"{SITE}/c/{k}", body, tracking + f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>')
+        il = {"@context": "https://schema.org", "@type": "ItemList", "name": v, "numberOfItems": len(items),
+              "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE}/p/{q['id']}", "name": q["name"]} for i, q in enumerate(items[:100])]}
+        h = page(title, desc, f"{SITE}/c/{k}", body, tracking + "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld, il)))
         (cdir / f"{k}.html").write_text(h.replace("{DIRS}", dirs), "utf8")
         urls.append((f"{SITE}/c/{k}", "0.8"))
 
+    name_cnt = {}
+    for p in products:
+        name_cnt[p["name"]] = name_cnt.get(p["name"], 0) + 1
     for p in products:
         pid, name, cat = p["id"], p["name"], p["cat"]
+        if name_cnt[name] > 1:  # одинаковые названия у разных товаров — различаем кодом (уникальные title и H1)
+            name = f"{name} (код {pid})"
         g = gname.get(cat, "Оборудование")
         n, ptxt = price_parts(p.get("price"))
         ims = [img_url(u) for u in (p.get("images") or [])]
@@ -179,33 +187,60 @@ def build(products, groups, out_dir, tracking="", logo=None):
                 + (f'<div class="card"><h2>Описание</h2>{paras}</div>' if paras else "")
                 + f'<p><a href="/c/{esc(cat)}">← Все товары: {esc(g)}</a> · <a href="/#p-{esc(pid)}">Открыть в каталоге</a></p>')
         ld = {"@context": "https://schema.org", "@type": "Product", "name": name, "sku": pid, "category": g,
-              "description": desc_txt[:500] or name, "brand": {"@type": "Brand", "name": "Equipcn"},
+              "description": desc_txt[:500] or name,
               "url": f"{SITE}/p/{pid}"}
         if ims:
             ld["image"] = [abs_img(u) for u in ims[:3]]
-        if n:
-            ld["offers"] = {"@type": "AggregateOffer", "priceCurrency": "KZT", "lowPrice": n, "offerCount": 1,
-                            "availability": "https://schema.org/PreOrder",
-                            "seller": {"@type": "Organization", "name": "Equipcn"}}
+        mf = dict(p.get("specs") or []).get("Производитель", "")
+        if mf and mf != "Собственное производство":
+            ld["brand"] = {"@type": "Brand", "name": mf}
+        if n:  # цена «от» за базовую комплектацию — как минимальная цена, без выдумывания точной
+            ld["offers"] = {"@type": "Offer", "url": f"{SITE}/p/{pid}", "priceCurrency": "KZT", "price": n,
+                            "priceSpecification": {"@type": "PriceSpecification", "minPrice": n, "priceCurrency": "KZT"},
+                            "availability": "https://schema.org/PreOrder", "itemCondition": "https://schema.org/NewCondition",
+                            "seller": {"@id": SITE + "/#org", "@type": "Organization", "name": "EQUIP CN GROUP"}}
         bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Главная", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": g, "item": f"{SITE}/c/{cat}"},
             {"@type": "ListItem", "position": 3, "name": name, "item": f"{SITE}/p/{pid}"}]}
         extra = tracking + "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>" for x in (ld, bc))
-        title = f"{name} — купить в Казахстане | Equipcn"
+        title = f"{name} — купить в Казахстане | EQUIP CN GROUP"
         h = page(title, meta, f"{SITE}/p/{pid}", body, extra, abs_img(ims[0]) if ims else None)
         (pdir / f"{pid}.html").write_text(h.replace("{DIRS}", dirs), "utf8")
         urls.append((f"{SITE}/p/{pid}", "0.6"))
 
-    lands = "".join(f'<a href="/l/{s}">{esc(h)}</a>' for s, h, _, _ in LANDINGS)
+    lands = "".join(f'<a href="/l/{s}">{esc(h)}</a>' for s, h, _, _ in LANDINGS if s not in LANDING_CANON)
     urls += build_landings(products, gname, out_dir, tracking, dirs, lands)
-    (out_dir / "privacy.html").write_text(page("Политика обработки данных | Equipcn", "Как Equipcn обрабатывает данные из заявок.",
+    import seo_pages, sys
+    urls += seo_pages.build_all(products, gname, out_dir, sys.modules[__name__], tracking, dirs, lands)
+    counts = {k: len(v) for k, v in by_cat.items()}
+    (out_dir / "llms.txt").write_text(seo_pages.llms_txt(groups, counts), "utf8")
+    (out_dir / "privacy.html").write_text(page("Политика обработки данных | EQUIP CN GROUP", "Как EQUIP CN GROUP обрабатывает данные из заявок.",
                                                f"{SITE}/privacy", PRIVACY, tracking).replace("{DIRS}", dirs).replace("{LANDS}", lands), "utf8")
-    for d in (pdir, cdir):  # подставить ссылки на посадочные страницы в уже созданные страницы
-        for f in d.glob("*.html"):
-            f.write_text(f.read_text("utf8").replace("{LANDS}", lands), "utf8")
+    import seo_pages
+    seo_links = "".join(f'<a href="/{x["slug"]}">{esc(x["h1"])}</a>' for x in seo_pages.PAGES)
+    sub_links = "".join(f'<a href="https://{s_}.equipcngroup.com/">{esc(n_)}</a>' for s_, n_ in seo_pages.SUBDOMAINS)
+    for f in list(pdir.glob("*.html")) + list(cdir.glob("*.html")) + list((out_dir / "l").glob("*.html")) + [out_dir / f"{x}.html" for x in ["privacy", "about", "voprosy", "projects"] + [y["slug"] for y in seo_pages.PAGES]]:
+        if f.exists():
+            f.write_text(f.read_text("utf8").replace("{LANDS}", lands).replace("{SEO_LINKS}", seo_links).replace("{SUB_LINKS}", sub_links), "utf8")
+    # lastmod: дата меняется только когда меняется содержимое страницы
+    import hashlib
+    lm_path = out_dir.parent / "data" / "lastmod.json"
+    lm = json.loads(lm_path.read_text("utf8")) if lm_path.exists() else {}
+    def page_file(u):
+        path = u[len(SITE):].strip("/")
+        return out_dir / ("index.html" if not path else path + ".html")
+    for u, _ in urls:
+        f = page_file(u)
+        if not f.exists():
+            continue
+        txt = re.sub(r'<script[^>]*>window\.EQ_CFG.*?</script>', "", f.read_text("utf8"), flags=re.S)
+        hsh = hashlib.md5(txt.encode()).hexdigest()[:12]
+        if lm.get(u, {}).get("h") != hsh:
+            lm[u] = {"h": hsh, "d": TODAY}
+    lm_path.write_text(json.dumps(lm, ensure_ascii=False, indent=0), "utf8")
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"<url><loc>{u}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>" for u, pr in urls]
+    sm += [f"<url><loc>{u}</loc><lastmod>{lm.get(u, {}).get('d', TODAY)}</lastmod><priority>{pr}</priority></url>" for u, pr in urls]
     sm.append("</urlset>")
     (out_dir / "sitemap.xml").write_text("\n".join(sm) + "\n", "utf8")
     return len(urls), dirs, lands
@@ -234,6 +269,11 @@ LANDINGS = [
     ("stroitelnoe-oborudovanie", "Оборудование для производства стройматериалов из Китая", "Вибропрессы, линии газоблоков и брусчатки, бетонные заводы, профилегибы и оборудование для сухих смесей.", {"cats": ["build"]}),
     ("podbor-oborudovaniya", "Индивидуальный подбор оборудования в Китае", "Опишите задачу или пришлите фото и ТЗ — подберём производителей в Китае, сравним варианты и посчитаем стоимость с доставкой до вашего объекта.", {}),
 ]
+
+
+# посадочные для рекламы, которые совпадают по смыслу с новыми SEO-страницами: адрес оставляем (реклама),
+# canonical — на SEO-страницу, в sitemap не включаем
+LANDING_CANON = {"proizvodstvennoe-oborudovanie": "oborudovanie-dlya-proizvodstva", "podbor-oborudovaniya": "poisk-oborudovaniya-v-kitae"}
 
 
 def build_landings(products, gname, out_dir, tracking, dirs, lands):
@@ -278,14 +318,16 @@ def build_landings(products, gname, out_dir, tracking, dirs, lands):
         ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}
         extra = tracking + '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + "</script>"
-        h = page(f"{h1} — доставка в Казахстан | Equipcn", sub[:158], f"{SITE}/l/{slug}", body, extra)
+        canon = f"{SITE}/{LANDING_CANON[slug]}" if slug in LANDING_CANON else f"{SITE}/l/{slug}"
+        h = page(f"{h1} — доставка в Казахстан | EQUIP CN GROUP", sub[:158], canon, body, extra)
         (ldir / f"{slug}.html").write_text(h.replace("{DIRS}", dirs).replace("{LANDS}", lands), "utf8")
-        urls.append((f"{SITE}/l/{slug}", "0.7"))
+        if slug not in LANDING_CANON:
+            urls.append((f"{SITE}/l/{slug}", "0.7"))
     return urls
 
 
 PRIVACY = """<div class="crumbs"><a href="/">Главная</a> / Политика обработки данных</div><h1>Политика обработки персональных данных</h1>
-<div class="card"><p>Сайт equipcngroup.com (Equipcn) собирает только данные, которые вы сами указываете в форме заявки: номер телефона, описание нужного оборудования и прикреплённые файлы, а также технические данные о переходе на сайт (рекламный источник, UTM-метки, страница заявки).</p>
+<div class="card"><p>Сайт equipcngroup.com (EQUIP CN GROUP) собирает только данные, которые вы сами указываете в форме заявки: номер телефона, описание нужного оборудования и прикреплённые файлы, а также технические данные о переходе на сайт (рекламный источник, UTM-метки, страница заявки).</p>
 <p>Данные используются только для связи с вами по заявке и подготовки коммерческого предложения. Мы не передаём их третьим лицам, кроме случаев, предусмотренных законодательством Республики Казахстан.</p>
-<p>Доступ к заявкам есть только у сотрудников Equipcn, которые обрабатывают обращения. Чтобы удалить свои данные, напишите нам в WhatsApp или позвоните: <a href="tel:+77082083447">+7 708 208-34-47</a>.</p>
+<p>Доступ к заявкам есть только у сотрудников EQUIP CN GROUP, которые обрабатывают обращения. Чтобы удалить свои данные, напишите нам в WhatsApp или позвоните: <a href="tel:+77082083447">+7 708 208-34-47</a>.</p>
 <p>Сайт использует Google Analytics и Google Ads для оценки эффективности рекламы. Эти сервисы могут сохранять cookie в вашем браузере.</p></div>"""

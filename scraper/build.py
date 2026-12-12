@@ -266,7 +266,13 @@ def main():
     products.sort(key=lambda p: (p["price"] == "", p["cat"]))
     to_webp(products)
     tpl = (ROOT / "template.html").read_text("utf8")
-    data = json.dumps(products, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    # на главной — короткие описания (страница легче, быстрее на телефоне); полное описание — на странице товара /p/<код>
+    def short(p):
+        d = p.get("desc") or ""
+        if len(d) > 360:
+            d = d[:360].rsplit(" ", 1)[0] + "…\n\nПолное описание и характеристики — на странице товара."
+        return dict(p, desc=d, specs=(p.get("specs") or [])[:8])
+    data = json.dumps([short(p) for p in products], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = re.sub(r"/\*DATA\*/.*?/\*END\*/", lambda m: data, tpl, count=1, flags=re.S)
     html = html.replace("</head>", tracking_html() + "</head>", 1)
     html = html.replace("277 позиций", f"{len(products)} позиций")
@@ -275,8 +281,20 @@ def main():
     groups = json.loads(re.search(r"const GROUPS=(\[.*?\])\.concat", tpl).group(1)) + [["other", "Другое оборудование"]]
     n_urls, dirs, lands = pages.build(products, groups, ROOT / "site", tracking_html(),
                                  (re.search(r'<a class="logo" href="#top">(<svg.*?</svg>)', tpl, re.S) or [None, None])[1])
+    import seo_pages
+    seo_links = "".join(f'<a href="/{x["slug"]}">{x["h1"]}</a>' for x in seo_pages.PAGES)
+    sub_links = "".join(f'<a href="https://{s_}.equipcngroup.com/">{n_}</a>' for s_, n_ in seo_pages.SUBDOMAINS)
     html = html.replace("<!--DIRS-->", '<nav class="fdirs" aria-label="Направления">' + dirs + "</nav>"
-                        '<nav class="fdirs" aria-label="Подбор оборудования">' + lands + '<a href="/privacy">Политика обработки данных</a></nav>', 1)
+                        '<nav class="fdirs" aria-label="Подбор оборудования">' + lands + seo_links + "</nav>"
+                        '<nav class="fdirs" aria-label="Сайты по направлениям">' + sub_links + "</nav>"
+                        '<nav class="fdirs" aria-label="Компания"><a href="/about">О компании</a><a href="/voprosy">Вопросы и ответы</a>'
+                        '<a href="/privacy">Политика обработки данных</a></nav>', 1)
+    site_ld = [seo_pages.org_ld(),
+               {"@context": "https://schema.org", "@type": "WebSite", "@id": seo_pages.SITE + "/#website", "name": seo_pages.BRAND,
+                "alternateName": "Equipcn", "url": seo_pages.SITE + "/", "inLanguage": "ru", "publisher": {"@id": seo_pages.ORG_ID}},
+               {"@context": "https://schema.org", "@type": "WebPage", "name": "Промышленное оборудование из Китая с доставкой по Казахстану",
+                "url": seo_pages.SITE + "/", "isPartOf": {"@id": seo_pages.SITE + "/#website"}, "about": {"@id": seo_pages.ORG_ID}, "inLanguage": "ru"}]
+    html = html.replace("<!--ORG_LD-->", "".join(seo_pages.ld(x) for x in site_ld), 1)
     out = ROOT / "site" / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(html, "utf8")
