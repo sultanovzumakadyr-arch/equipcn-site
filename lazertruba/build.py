@@ -7,10 +7,10 @@ import html, json, math, pathlib, datetime
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT.parent.parent / "equipcn-laser"   # отдельный репозиторий sultanovzumakadyr-arch/equipcn-laser
 SITE = "https://laser.equipcngroup.com"   # отдельный сайт на поддомене
-BRAND = "Equipcn"
-WA_NUM = "8618811309532"   # WhatsApp
-TEL = "77082083447"          # телефон для звонков
-PHONE = "+7 708 208-34-47"
+BRAND = "EQUIP CN GROUP"
+WA_NUM = "77787586354"   # WhatsApp
+TEL = "77787586354"          # телефон для звонков
+PHONE = "+7 778 758-63-54"
 EMAIL = "zhuma675@gmail.com"
 CNY_PER_USD = 6.68      # ориентир ноябрь 2026
 KZT_PER_USD = 458.28    # НБ РК, 25.11.2026
@@ -201,7 +201,7 @@ def head(title, desc, canon, img, extra=""):
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{canon}">
 <meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{canon}"><meta property="og:image" content="{SITE}/media/p/{img}.webp"><meta name="theme-color" content="#1F5FC9">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20aria-hidden%3D%22true%22%3E%3Cg%20fill%3D%22%231F5FC9%22%20transform%3D%22rotate%2822.5%2024%2024%29%22%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%280%2024%2024%29%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%2845%2024%2024%29%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%2890%2024%2024%29%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%28135%2024%2024%29%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%28180%2024%2024%29%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%28225%2024%2024%29%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%28270%2024%2024%29%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%223%22%20width%3D%229%22%20height%3D%229%22%20rx%3D%222%22%20transform%3D%22rotate%28315%2024%2024%29%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%2216.5%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%229.6%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M19.6%2024.6l3.4%203.4%206.6-7.6%22%20fill%3D%22none%22%20stroke%3D%22%231F5FC9%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link rel="icon" href="https://equipcngroup.com/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="96x96" href="https://equipcngroup.com/favicon-96.png"><link rel="icon" type="image/svg+xml" href="https://equipcngroup.com/favicon.svg"><link rel="apple-touch-icon" href="https://equipcngroup.com/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{R}}assets/lead.css"><style>{CSS}</style>
@@ -220,7 +220,7 @@ def footer(r):
 <div class="fl">{links}<a href="{r}privacy.html">Политика обработки данных</a></div>
 <div>Цены на сайте — ориентир на заводе в Китае ({RATE_NOTE}), без доставки в Казахстан и таможенных платежей. Не являются публичной офертой.</div></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="https://wa.me/{WA_NUM}" target="_blank" rel="noopener">WhatsApp</a></div>
-<a class="wa" style="display:none"></a><script defer src="{r}assets/lead.js"></script></body></html>"""
+<a class="wa" style="display:none"></a><script defer src="{r}assets/lead.js?v=5"></script></body></html>"""
 
 
 def vid(slug, title, r, autoplay=False):
@@ -237,7 +237,7 @@ def card(s, r):
 
 def lead_box(title, text, place):
     return (f'<section class="blk" id="zayavka" data-place="{place}"><div class="wrap"><div class="lead-box"><div><span class="eyebrow">Заявка</span><h2>{e(title)}</h2><p>{e(text)}</p>'
-            f'<div class="cl"><div><span>Телефон</span><a href="tel:+{TEL}">{PHONE}</a></div><div><span>WhatsApp</span><a href="https://wa.me/{WA_NUM}" target="_blank" rel="noopener">+86 188 1130 9532</a></div><div><span>Почта</span><a href="mailto:{EMAIL}">{EMAIL}</a></div><div><span>Адрес</span>Алматы, ул. Жандосова, 4В</div><div><span>Часы работы</span>Пн–Пт 10:00–18:00</div></div></div>'
+            f'<div class="cl"><div><span>Телефон</span><a href="tel:+{TEL}">{PHONE}</a></div><div><span>WhatsApp</span><a href="https://wa.me/{WA_NUM}" target="_blank" rel="noopener">+7 778 758-63-54</a></div><div><span>Почта</span><a href="mailto:{EMAIL}">{EMAIL}</a></div><div><span>Адрес</span>Алматы, ул. Жандосова, 4В</div><div><span>Часы работы</span>Пн–Пт 10:00–18:00</div></div></div>'
             f'<div data-leadform data-ph="Например: круглая труба ⌀60, стенка 3 мм, нержавейка" data-title="Получить стоимость с доставкой"></div></div></div></section>')
 
 
@@ -331,7 +331,7 @@ def page_privacy():
     body = f"""{header(r)}<main class="wrap"><div class="crumbs"><a href="index.html">Главная</a> / Политика обработки данных</div><div class="box"><h1 style="font-size:1.8rem">Политика обработки персональных данных</h1>
 <p>Сайт собирает только данные, которые вы сами указываете в форме заявки: номер телефона, описание задачи и прикреплённые файлы, а также технические данные о переходе на сайт (рекламный источник, UTM-метки, страница заявки).</p>
 <p>Данные используются только для связи с вами по заявке и подготовки коммерческого предложения и не передаются третьим лицам, кроме случаев, предусмотренных законодательством Республики Казахстан.</p>
-<p>Чтобы удалить свои данные, напишите в WhatsApp <a href="https://wa.me/{WA_NUM}">+86 188 1130 9532</a>, позвоните <a href="tel:+{TEL}">{PHONE}</a> или на почту <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+<p>Чтобы удалить свои данные, напишите в WhatsApp <a href="https://wa.me/{WA_NUM}">+7 778 758-63-54</a>, позвоните <a href="tel:+{TEL}">{PHONE}</a> или на почту <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 <p>Сайт может использовать Google Analytics и Google Ads для оценки эффективности рекламы; эти сервисы сохраняют cookie в браузере.</p></div></main>{footer(r)}"""
     (OUT / "privacy.html").write_text((head("Политика обработки данных", "Как обрабатываются данные из заявок.", SITE + "/privacy.html", "m-4") + body).replace("{R}", r), "utf8")
 

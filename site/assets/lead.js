@@ -22,7 +22,8 @@
     if (!get(SS, 'eq_land')) {
       set(SS, 'eq_land', {page: location.href.split('#')[0], ref: ref, ch: ch});
       // один раз за визит: канал прихода (без персональных данных) — для отчётов по нейросетям и поиску
-      try { if (CFG.gtm) (window.dataLayer = window.dataLayer || []).push({event: 'traffic_source', traffic_channel: ch, landing_page: location.pathname}); } catch (e) {}
+      // traffic_source отправляет общий eq-track.js (если он подключён) — здесь только запасной вариант
+      try { if (CFG.gtm && !window.EQT) (window.dataLayer = window.dataLayer || []).push({event: 'traffic_source', traffic_channel: ch, landing_page: location.pathname}); } catch (e) {}
     }
     if (any || ref) set(LS, 'eq_src', {page: location.href.split('#')[0], ref: ref, ch: ch, t: Date.now()});
   })();
@@ -48,7 +49,7 @@
     if (h) return 'Сайт: ' + h;
     return 'Прямой заход';
   }
-  function channel() { var l = get(SS, 'eq_land') || {}, s = get(LS, 'eq_src') || {}; return s.ch || l.ch || 'Прямой заход'; }
+  function channel() { if (window.EQT) return EQT.attr().ch || 'Прямой заход'; var l = get(SS, 'eq_land') || {}, s = get(LS, 'eq_src') || {}; return s.ch || l.ch || 'Прямой заход'; }
   function utm() { var x = get(LS, 'eq_utm'); return x && Date.now() - x.t < 90 * 864e5 ? x.v : {}; }
 
   /* ---------- события аналитики (без дублей) ---------- */
@@ -126,11 +127,15 @@
     fd.append('Что нужно', p.need || '—');
     if (p.product) fd.append('Товар', p.product);
     fd.append('Страница заявки', p.page);
-    if (p.landing) fd.append('Первая страница визита', p.landing);
-    if (p.referrer) fd.append('Откуда пришёл', p.referrer);
-    if (p.channel) fd.append('Канал', p.channel);
-    var us = Object.keys(u).map(function (k) { return k + '=' + u[k]; }).join(', ');
-    if (us) fd.append('UTM', us);
+    if (p.landing && !window.EQT) fd.append('Первая страница визита', p.landing);
+    if (p.referrer && !window.EQT) fd.append('Откуда пришёл', p.referrer);
+    if (window.EQT) { // единая атрибуция для всех сайтов: канал, UTM, gclid, oppref, страница входа, referrer
+      var F = EQT.fields(); Object.keys(F).forEach(function (k) { if (k !== 'Страница заявки' && k !== 'Устройство' && F[k]) fd.append(k, F[k]); });
+    } else {
+      if (p.channel) fd.append('Канал', p.channel);
+      var us = Object.keys(u).map(function (k) { return k + '=' + u[k]; }).join(', ');
+      if (us) fd.append('UTM', us);
+    }
     fd.append('Устройство', p.device || '');
     fd.append('ID заявки', id);
     if (file) fd.append('attachment', file, file.name);
@@ -150,7 +155,7 @@
     var q = get(LS, 'eq_queue') || [];
     if (!q.length || !CFG.endpoint) return;
     set(LS, 'eq_queue', []);
-    q.forEach(function (p) { send(p).then(function (r) { if (r && r.ok && firstLead(r.id)) { ev('generate_lead', {lead_id: r.id, transaction_id: r.id, retry: true}); adsConv('form', {transaction_id: r.id}); } }).catch(function () { var x = get(LS, 'eq_queue') || []; x.push(p); set(LS, 'eq_queue', x); }); });
+    q.forEach(function (p) { send(p).then(function (r) { if (r && r.ok) { if (window.EQT) EQT.lead(r.id, 'retry'); else if (firstLead(r.id)) { ev('generate_lead', {lead_id: r.id, transaction_id: r.id, retry: true}); adsConv('form', {transaction_id: r.id}); } } }).catch(function () { var x = get(LS, 'eq_queue') || []; x.push(p); set(LS, 'eq_queue', x); }); });
   })();
 
   function bind(f) {
@@ -183,7 +188,7 @@
         return send(p, file).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
       }).then(function (r) {
         if (!r || !r.ok) throw new Error(r && r.error || 'server');
-        if (firstLead(r.id)) { // одна заявка = одна конверсия
+        if (window.EQT ? EQT.lead(r.id, formPlace(f)) && false : firstLead(r.id)) { // одна заявка = одна конверсия (EQT.lead сам шлёт generate_lead)
           ev('generate_lead', {lead_id: r.id, transaction_id: r.id, form_location: formPlace(f), currency: 'KZT', value: 1, traffic_channel: channel()});
           adsConv('form', {transaction_id: r.id});
         }

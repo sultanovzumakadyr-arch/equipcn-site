@@ -1,9 +1,9 @@
 {
   "_help": "lead_endpoint — URL веб-приложения Apps Script (приём заявок). ga4_id — G-XXXX. google_ads_id — AW-XXXX и метки конверсий. gtm_id — GTM-XXXX (по желанию; тогда GA4 настраивается внутри GTM). Пустое значение = выключено.",
-  "lead_endpoint": "",
+  "lead_endpoint": "https://formsubmit.co/ajax/zhuma675@gmail.com",
   "ga4_id": "",
   "google_ads_id": "",
-  "gtm_id": "",
+  "gtm_id": "GTM-NK97GKV7",
   "conversions": {
     "form": "",
     "whatsapp": "",

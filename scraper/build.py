@@ -212,7 +212,7 @@ def write_feed(products, groups):
         d = re.sub(r"\n{2,}", "\n", p.get("desc") or "").strip()[:3000]
         desc = ("Цена от " + f"{int(price):,}".replace(",", " ") + " ₸ без доставки, точную цену с доставкой рассчитает менеджер.\n\n"
                 + d + "\n\nПрямые поставки с заводов Китая. Договор, проверка перед отправкой, доставка по Казахстану и СНГ."
-                "\nТел.: +7 708 208-34-47, WhatsApp: +7 778 758-63-54")
+                "\nТел.: +7 778 758-63-54, WhatsApp: +7 778 758-63-54")
         out.append(f'<offer id="{p["id"]}" available="true"><url>{base}/p/{p["id"]}/</url><price>{price}</price>'
                    f'<currencyId>KZT</currencyId><categoryId>{gid.get(p["cat"], len(groups))}</categoryId>'
                    + "".join(f"<picture>{e(i)}</picture>" for i in imgs)
