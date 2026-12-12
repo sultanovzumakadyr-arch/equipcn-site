@@ -222,6 +222,30 @@ def write_feed(products, groups):
     (ROOT / "site" / "feed.xml").write_text("\n".join(out), "utf8")
 
 
+def write_legacy_product_redirects(site_dir):
+    # Старые ссылки Сату остаются рабочими после переноса каталога.
+    # GitHub Pages обслуживает статические файлы, поэтому используем meta refresh.
+    legacy_products = {
+        "p135898751-avtomaticheskij-stanok-dlya.html": "135898751",
+        "p132671384-liniya-fasovki-sypuchih.html": "132671384",
+        "p136253831-avtomaticheskij-kromkooblitsovochnyj-stanok.html": "136253831",
+        "p133424860-avtomaticheskij-sverlilnyj-stanok.html": "133424860",
+    }
+    for old_file, product_id in legacy_products.items():
+        if not (site_dir / "p" / f"{product_id}.html").is_file():
+            continue
+        target = f"https://equipcngroup.com/p/{product_id}"
+        html = (
+            '<!doctype html>\n<html lang="ru"><head><meta charset="utf-8">\n'
+            f'<link rel="canonical" href="{target}">\n'
+            f'<script>location.replace({json.dumps(target)} + location.search + location.hash)</script>\n'
+            f'<meta http-equiv="refresh" content="0; url={target}">\n'
+            '<title>Карточка товара перемещена</title></head>\n'
+            f'<body><a href="{target}">Открыть карточку товара</a></body></html>\n'
+        )
+        (site_dir / old_file).write_text(html, encoding="utf-8")
+
+
 def main():
     curated = {}
     for line in (ROOT / "data" / "curated.txt").read_text("utf8").strip().splitlines():
@@ -306,6 +330,7 @@ def main():
     out.write_text(html, "utf8")
     write_feed(products, groups)
     gtm_body_all()
+    write_legacy_product_redirects(ROOT / "site")
     new = [p for p in products if p["id"] not in curated]
     print(f"Страниц в sitemap: {n_urls}")
     print(f"Собрано: {len(products)} товаров, новых без ручной группы: {len(new)}")
