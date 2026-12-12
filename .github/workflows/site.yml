@@ -49,3 +49,24 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: IndexNow — сообщить поисковикам (Bing, Яндекс и др.) об адресах из sitemap
+        if: success()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request, datetime
+          sm = open("site/sitemap.xml", encoding="utf8").read()
+          today = datetime.date.today().isoformat()
+          # только адреса, у которых сегодня изменилось содержимое (lastmod = сегодня)
+          urls = [u for u, d in re.findall(r"<loc>(.*?)</loc><lastmod>(.*?)</lastmod>", sm) if d == today][:10000]
+          if not urls:
+              print("IndexNow: изменённых адресов нет"); raise SystemExit(0)
+          body = json.dumps({"host": "equipcngroup.com", "key": "c3aa18c770d3ca0c1b04e3cf11007687",
+                             "keyLocation": "https://equipcngroup.com/c3aa18c770d3ca0c1b04e3cf11007687.txt", "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body,
+                                       headers={"Content-Type": "application/json; charset=utf-8"})
+          try:
+              print("IndexNow:", urllib.request.urlopen(req, timeout=30).status, len(urls), "адресов")
+          except Exception as e:
+              print("IndexNow: ошибка", e)
+          PY
