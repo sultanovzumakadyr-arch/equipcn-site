@@ -251,30 +251,40 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 .bx.hasp .bxp{opacity:1}.bx.hasp .ill{opacity:0}.bx:hover .bxp{transform:scale(1.04)}.bx h3{position:relative;z-index:1}.bx .n{z-index:1}.bx.hasp h3{text-shadow:0 0 12px #fff,0 0 4px #fff}
 .bx.big .bxp{width:100%;opacity:0;-webkit-mask-image:linear-gradient(to top,transparent 30%,#000 75%);mask-image:linear-gradient(to top,transparent 30%,#000 75%)}.bx.big.hasp .bxp{opacity:.55;mix-blend-mode:luminosity}
 .show-all{display:flex;margin:26px auto 0}.gsec.pop .ghead h3{font-size:1.5rem}
+/* новые блоки главной */
+.cards{display:grid;gap:16px}.c2{grid-template-columns:repeat(2,1fr)}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}
+.cd{border:1px solid var(--edge);border-radius:18px;background:var(--glass);padding:24px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit}
+.cd b{font-family:var(--display);font-size:1.15rem;line-height:1.25;color:var(--text)}.cd p{color:var(--muted);font-size:.95rem;margin:0}
+.cd .pr{font-family:var(--display);font-weight:800;font-size:1.35rem;color:var(--light);margin-top:auto}.cd .go{font-weight:600;color:var(--light);font-size:.95rem}
+a.cd:hover{border-color:var(--accent)}.cd.dark{background:var(--navy);border-color:var(--navy)}.cd.dark b{color:#fff}.cd.dark p{color:#c9d4ea}
+.bud{font-family:var(--display);font-weight:800;font-size:1.6rem;color:var(--text)}
+.rv .st{color:#E8A317;letter-spacing:2px}.rv q{color:var(--text);font-size:1rem}.rv q::before,.rv q::after{content:none}.rv .who{color:var(--muted);font-size:.88rem;margin-top:auto}
+.rvhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin:0 0 20px}
+@media(max-width:960px){.c3,.c4{grid-template-columns:1fr 1fr}}@media(max-width:560px){.c2,.c3,.c4{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg class="" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><g fill="var(--logo)" transform="rotate(22.5 24 24)"><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="9.6" fill="#fff"/><path d="M19.6 24.6l3.4 3.4 6.6-7.6" fill="none" stroke="var(--logo)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="wm">EQUIP CN GROUP</b></a>
-  <nav class="nav"><a href="#catalog">Каталог</a><a href="/about">О компании</a><a href="/voprosy">Вопросы</a><a href="#contact">Контакты</a></nav>
-  <div class="hdr-cta"><a class="btn btn-line hdr-tel" href="tel:+77787586354" style="padding:11px 18px">+7 778 758-63-54</a><a class="btn btn-main hdr-calc" href="#lead" style="padding:11px 18px">Получить расчёт</a></div>
+  <nav class="nav"><a href="#catalog">Каталог</a><a href="#solutions">Готовые решения</a><a href="#reviews">Отзывы</a><a href="/about">О компании</a><a href="#contact">Контакты</a></nav>
+  <div class="hdr-cta"><a class="btn btn-line hdr-tel" href="tel:+77787586354" style="padding:11px 18px">+7 778 758-63-54</a><a class="btn btn-main hdr-calc" href="#lead" style="padding:11px 18px">Получить КП</a></div>
 </div></header>
 <main id="top">
 <div class="hero" data-place="hero"><div class="wrap">
   <div>
-    <span class="eyebrow">Китай → Казахстан и СНГ</span>
-    <h1>Промышленное оборудование из Китая <span class="grad">с доставкой по Казахстану</span></h1>
-    <p class="lead">Подберём оборудование под вашу задачу, найдём производителя и рассчитаем стоимость поставки.</p>
+    <span class="eyebrow">Говорим с заводами Китая на их языке · с 2020 года</span>
+    <h1>Оборудование и линии из Китая <span class="grad">по цене завода</span> — с проверкой, доставкой и запуском</h1>
+    <p class="lead">Пришлите фото или ТЗ — за 48 часов пришлём коммерческое предложение от 3 проверенных заводов с ценой «до вашего цеха».</p>
     <ul class="hero-ben">
-      <li>Прямые поставки от производителей</li><li>Работа по официальному договору</li><li>Проверка оборудования перед отправкой</li><li>Сопровождение закупки и логистики</li><li>Индивидуальный подбор оборудования</li>
+      <li>Договор с ТОО, НДС к зачёту, ЭСФ</li><li>Видео-проверка на заводе до оплаты</li><li>Доставка 30–45 дней по всему Казахстану</li><li>Монтаж, запуск и запчасти</li>
     </ul>
-    <div class="ctas"><a class="btn btn-main" href="#lead">Получить расчёт стоимости</a><a class="btn btn-line" href="#directions">Подобрать оборудование</a><a class="btn btn-line btn-wa" href="https://wa.me/77787586354?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%9D%D1%83%D0%B6%D0%BD%D0%BE%20%D0%BE%D0%B1%D0%BE%D1%80%D1%83%D0%B4%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5%20%D0%B8%D0%B7%20%D0%9A%D0%B8%D1%82%D0%B0%D1%8F" target="_blank" rel="noopener">Написать в WhatsApp</a></div>
+    <div class="ctas"><a class="btn btn-main" href="#lead">Получить КП от 3 заводов</a><a class="btn btn-line btn-wa" href="https://wa.me/77787586354?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%9D%D1%83%D0%B6%D0%BD%D0%BE%20%D0%BE%D0%B1%D0%BE%D1%80%D1%83%D0%B4%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5%20%D0%B8%D0%B7%20%D0%9A%D0%B8%D1%82%D0%B0%D1%8F" target="_blank" rel="noopener">Написать в WhatsApp</a></div>
   </div>
-  <div id="lead" class="hero-form" data-leadform data-title="Узнайте стоимость с доставкой"></div>
+  <div id="lead" class="hero-form" data-leadform data-title="КП от 3 заводов за 48 часов"></div>
 </div></div>
 <div class="wrap"><div class="facts">
   <div class="fact"><b data-cnt="all" data-fmt="num">443</b><span>позиций в каталоге</span></div>
-  <div class="fact"><b>Договор</b><span>официальная работа и прозрачные условия</span></div>
-  <div class="fact"><b>Проверка</b><span>оборудования перед отправкой</span></div>
-  <div class="fact"><b>Под ключ</b><span>закупка и доставка в Казахстан и СНГ</span></div>
+  <div class="fact"><b>48 ч</b><span>КП от 3 заводов</span></div>
+  <div class="fact"><b>5,0 ★</b><span>рейтинг в 2ГИС</span></div>
+  <div class="fact"><b>с 2020</b><span>поставки в Казахстан и СНГ</span></div>
 </div></div>
 
 <section class="block" id="directions"><div class="wrap">
@@ -293,15 +303,53 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
   <div class="nf"><div><b>Не нашли нужное оборудование?</b><p>Отправьте нам фото или техническое задание — подберём подходящий вариант в Китае.</p></div><a class="btn btn-main" href="#lead2">Отправить фото или ТЗ</a></div>
 </div></section>
 
+<section class="block" id="solutions" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><span class="eyebrow">Готовые бизнес-решения</span><h2>Запустите своё производство под ключ</h2></div><p>Подобранные комплекты оборудования. Цена — ориентир, точную фиксируем в договоре.</p></div>
+  <div class="cards c3">
+    <a class="cd" href="https://vibropress.equipcngroup.com/"><b>Цех тротуарной плитки и блоков</b><p>Вибропресс, формы, бетоносмеситель.</p><span class="pr">от 7,5 млн ₸</span><span class="go">Подробнее →</span></a>
+    <a class="cd" href="#lead2"><b>Цех деревянных поддонов</b><p>Линия производства поддонов под заказы складов и заводов.</p><span class="pr">от 3,9 млн ₸</span><span class="go">Получить расчёт →</span></a>
+    <a class="cd" href="https://korma.equipcngroup.com/"><b>Мини-завод комбикормов</b><p>Дробление, смешивание, гранулирование.</p><span class="pr">от 5 млн ₸</span><span class="go">Подробнее →</span></a>
+    <a class="cd" href="https://rozliv.equipcngroup.com/"><b>Линия розлива воды и напитков</b><p>Розлив, укупорка, этикетировка под ваш объём.</p><span class="pr">от 5 млн ₸</span><span class="go">Подробнее →</span></a>
+    <a class="cd" href="https://plastik.equipcngroup.com/"><b>Переработка пластика и мусора</b><p>Сортировка и переработка вторсырья.</p><span class="pr">от 4 млн ₸</span><span class="go">Подробнее →</span></a>
+    <a class="cd" href="#lead2"><b>Мебельный цех</b><p>Раскроечный станок с ЧПУ и кромкооблицовка.</p><span class="pr">от 8 млн ₸</span><span class="go">Получить расчёт →</span></a>
+  </div>
+</div></section>
+
+<section class="block" id="budget" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><span class="eyebrow">Ваш бюджет</span><h2>Что можно привезти за ваши деньги</h2></div></div>
+  <div class="cards c4">
+    <a class="cd" href="#lead2"><span class="bud">до 5 млн ₸</span><p>Отдельные станки для малого цеха</p></a>
+    <a class="cd" href="#lead2"><span class="bud">5–15 млн ₸</span><p>Компактные линии и ключевые узлы</p></a>
+    <a class="cd" href="#lead2"><span class="bud">15–50 млн ₸</span><p>Полноценные производственные линии</p></a>
+    <a class="cd dark" href="#lead2"><span class="bud" style="color:#fff">от 50 млн ₸</span><p>Автоматизированные заводы под ключ</p></a>
+  </div>
+</div></section>
+
 <section class="block" style="padding-top:0"><div class="wrap">
-  <div class="head"><div><span class="eyebrow">Почему EQUIP CN GROUP</span><h2>Работаем напрямую с производителями</h2></div></div>
-  <div class="why"><div class="wi"><span class="num">01</span><b>Проверенные заводы</b><p>Работаем только с производителями, которых проверили сами.</p></div><div class="wi"><span class="num">02</span><b>Без лишних наценок</b><p>Покупаем напрямую у завода, без цепочки посредников.</p></div><div class="wi"><span class="num">03</span><b>Контроль качества</b><p>Проверяем оборудование на каждом этапе — до отгрузки.</p></div><div class="wi"><span class="num">04</span><b>Широкий выбор</b><p>От одного станка до полной производственной линии.</p></div><div class="wi"><span class="num">05</span><b>Быстрая доставка</b><p>Логистика из Китая до вашего объекта в Казахстане и странах СНГ.</p></div><div class="wi"><span class="num">06</span><b>Долгосрочно</b><p>Строим партнёрство, а не разовые сделки.</p></div></div>
+  <div class="head"><div><span class="eyebrow">Почему нам доверяют</span><h2>Четыре вещи, которых нет у посредников</h2></div></div>
+  <div class="cards c4">
+    <div class="cd"><b>Говорим по-китайски</b><p>Торгуемся с заводом напрямую. Нет переводчика, который берёт свой процент.</p></div>
+    <div class="cd"><b>Видео до оплаты</b><p>Тестовый запуск именно вашего оборудования по видеосвязи — до финального платежа.</p></div>
+    <div class="cd"><b>Цена в договоре</b><p>Фиксируем стоимость в КП и договоре. Без доплат по дороге.</p></div>
+    <div class="cd"><b>Запустим у вас</b><p>Монтаж, пусконаладка, обучение операторов, запчасти и расходники.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="reviews" style="padding-top:0"><div class="wrap">
+  <div class="rvhead"><div><span class="eyebrow">Отзывы</span><h2>Клиенты о нас в 2ГИС</h2><p style="color:var(--muted);margin-top:8px"><b style="color:var(--text)">5,0 ★</b> · 8 оценок · отзывы подтверждены 2ГИС</p></div><a class="btn btn-line" href="https://2gis.kz/almaty/firm/70000001118815439/tab/reviews" target="_blank" rel="noopener">Все отзывы в 2ГИС</a></div>
+  <div class="cards c3">
+    <div class="cd rv"><span class="st">★★★★★</span><q>Отличная логистическая компания! Доставка оборудования прошла без проблем, всё организовано на высоком уровне. Рекомендую!!!</q><span class="who">Санжар Ж. · 26.10.2026 · 2ГИС</span></div>
+    <div class="cd rv"><span class="st">★★★★★</span><q>Заказали оборудование, помогли нам найти и вовремя доставили, спасибо!</q><span class="who">Алимжан А. · 28.10.2026 · 2ГИС</span></div>
+    <div class="cd rv"><span class="st">★★★★★</span><q>Хорошая компания, работают быстро и ответственно. Рекомендую!</q><span class="who">Зайнитдин З. · 28.10.2026 · 2ГИС</span></div>
+    <div class="cd rv"><span class="st">★★★★★</span><q>Заказывал оборудование, все пришло вовремя</q><span class="who">Улугбек · 26.10.2026 · 2ГИС</span></div>
+    <div class="cd rv"><span class="st">★★★★★</span><q>Спасибо за подбор оборудования и за доставку</q><span class="who">Сиражиддин З. · 28.10.2026 · 2ГИС</span></div>
+  </div>
 </div></section>
 
 <section class="block" id="about" style="padding-top:0"><div class="wrap about">
   <div class="ab-t"><span class="eyebrow">О нас</span><h2>EQUIP CN GROUP — подбор и поставка оборудования из Китая</h2>
     <p>Мы подбираем и поставляем промышленное оборудование, производственные линии, комплектующие и сырьё напрямую с заводов Китая. Клиент описывает задачу — мы находим производителя, проверяем его, согласуем цену и условия, контролируем качество до отгрузки и доставляем с полным пакетом документов.</p>
-    <p>Компанией руководят двое. <b>Жумакадыр</b> учился в Пекинском транспортном университете по специальности «логистика», говорит по-китайски и работал переводчиком на переговорах и выездах на китайские заводы. <b>Камардин</b> учился в Шанхае по специальности «электронная коммерция». Поэтому мы общаемся с заводами напрямую, без посредников и переводчиков.</p>
+    <p>Говорим с производителями по-китайски и лично выезжаем на заводы — поэтому работаем напрямую, без посредников и переводчиков.</p>
     <p>Работаем с 2020 года. Офис — в Алматы. Работаем с компаниями Казахстана, Кыргызстана, России и других стран СНГ.</p>
     <div class="ctas" style="margin-top:8px"><a class="btn btn-main" href="#lead2">Обсудить задачу</a><a class="btn btn-line" href="/about">Подробнее о компании</a></div></div>
   <div class="ab-cards">
@@ -309,7 +357,7 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
     <div class="ab-c"><b>Цена и договор</b><span>Согласуем цену и условия с заводом, работаем по договору.</span></div>
     <div class="ab-c"><b>Контроль качества</b><span>Проверяем оборудование до отгрузки — фото и видео для вас.</span></div>
     <div class="ab-c"><b>Доставка и документы</b><span>Логистика до вашего объекта, документы для бухгалтерии.</span></div>
-    <div class="ab-c wide"><b>Офис в Алматы</b><span>ул. Жандосова, 4В · <a href="tel:+77787586354">+7 778 758-63-54</a> · zhuma675@gmail.com</span></div>
+    <div class="ab-c wide"><b>Офис в Алматы</b><span>ул. Жандосова, 4В · <a href="tel:+77787586354">+7 778 758-63-54</a> · <a href="mailto:sales@equipcngroup.com">sales@equipcngroup.com</a></span></div>
   </div>
 </div></section>
 
@@ -320,17 +368,25 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 
 <section class="block" id="how" style="padding-top:0"><div class="wrap tl">
   <div class="stick"><span class="eyebrow">Как мы работаем</span><h2>Шесть шагов от заявки до поставки</h2><p>Вы описываете задачу — остальное берём на себя.</p><a class="btn btn-main" href="#contact">Начать с заявки</a></div>
-  <div class="tsteps"><div class="ts"><div class="n">1</div><div><b>Заявка</b><p>Вы оставляете заявку: что нужно, фото или ТЗ.</p></div></div><div class="ts"><div class="n">2</div><div><b>Уточняем ТЗ</b><p>Созваниваемся и уточняем задачу, мощность, бюджет.</p></div></div><div class="ts"><div class="n">3</div><div><b>Подбор заводов</b><p>Подбираем производителей в Китае под ваши требования.</p></div></div><div class="ts"><div class="n">4</div><div><b>Коммерческое предложение</b><p>Присылаем КП со стоимостью и доставкой.</p></div></div><div class="ts"><div class="n">5</div><div><b>Договор и закупка</b><p>Заключаем договор и организуем закупку.</p></div></div><div class="ts"><div class="n">6</div><div><b>Проверка и доставка</b><p>Проверяем оборудование и доставляем до объекта.</p></div></div></div>
+  <div class="tsteps"><div class="ts"><div class="n">1</div><div><b>Заявка</b><p>Вы оставляете заявку: что нужно, фото или ТЗ.</p></div></div><div class="ts"><div class="n">2</div><div><b>Уточняем ТЗ</b><p>Созваниваемся и уточняем задачу, мощность, бюджет.</p></div></div><div class="ts"><div class="n">3</div><div><b>Подбор заводов</b><p>Подбираем производителей в Китае под ваши требования.</p></div></div><div class="ts"><div class="n">4</div><div><b>КП за 48 часов</b><p>Присылаем предложения от 3 заводов с ценой до вашего цеха.</p></div></div><div class="ts"><div class="n">5</div><div><b>Договор и закупка</b><p>Заключаем договор и организуем закупку.</p></div></div><div class="ts"><div class="n">6</div><div><b>Проверка, доставка, запуск</b><p>Видео-проверка на заводе, доставка 30–45 дней, монтаж и запуск у вас.</p></div></div></div>
+</div></section>
+
+<section class="block" id="pay" style="padding-top:0"><div class="wrap">
+  <div class="head"><div><span class="eyebrow">Оплата и документы</span><h2>Прозрачно для бухгалтерии</h2></div></div>
+  <div class="cards c2">
+    <div class="cd"><b>Оплата по этапам</b><p>Предоплата заводу, остаток — после видео-проверки готового оборудования. Порядок фиксируем в договоре.</p></div>
+    <div class="cd"><b>Полный пакет документов</b><p>Договор с ТОО, счёт-фактура, ЭСФ, таможенная декларация, сертификаты соответствия.</p></div>
+  </div>
 </div></section>
 
 <section class="block" id="faq" style="padding-top:0"><div class="wrap">
   <div class="head"><div><span class="eyebrow">Вопросы</span><h2>Частые вопросы</h2></div></div>
-  <div class="faq"><details class="qa" open><summary>Как узнать точную цену?<span class="pm" aria-hidden="true"></span></summary><p>Цена зависит от комплектации, мощности и доставки. Оставьте заявку или напишите в WhatsApp — менеджер подготовит расчёт под вашу задачу.</p></details><details class="qa"><summary>Можно заказать то, чего нет в каталоге?<span class="pm" aria-hidden="true"></span></summary><p>Да. Пришлите название, фото или техническое задание — мы подберём варианты у производителей в Китае.</p></details><details class="qa"><summary>Сколько ждать поставку?<span class="pm" aria-hidden="true"></span></summary><p>Срок зависит от оборудования: что-то есть на складе завода, что-то изготавливается под заказ. Точный срок фиксируем в коммерческом предложении и договоре.</p></details><details class="qa"><summary>Как проходит оплата?<span class="pm" aria-hidden="true"></span></summary><p>Порядок и условия оплаты прописываются в договоре. Детали уточните у менеджера.</p></details><details class="qa"><summary>Где вы находитесь?<span class="pm" aria-hidden="true"></span></summary><p>Офис в Алматы, ул. Жандосова, 4В. Работаем с понедельника по пятницу с 10:00 до 18:00.</p></details></div>
+  <div class="faq"><details class="qa" open><summary>Как узнать точную цену?<span class="pm" aria-hidden="true"></span></summary><p>Цена зависит от комплектации, мощности и доставки. Оставьте заявку или напишите в WhatsApp — менеджер подготовит расчёт под вашу задачу.</p></details><details class="qa"><summary>Можно заказать то, чего нет в каталоге?<span class="pm" aria-hidden="true"></span></summary><p>Да. Пришлите название, фото или техническое задание — мы подберём варианты у производителей в Китае.</p></details><details class="qa"><summary>Сколько ждать поставку?<span class="pm" aria-hidden="true"></span></summary><p>Срок зависит от оборудования: что-то есть на складе завода, что-то изготавливается под заказ. Точный срок фиксируем в коммерческом предложении и договоре.</p></details><details class="qa"><summary>Как проходит оплата?<span class="pm" aria-hidden="true"></span></summary><p>Оплата по этапам: предоплата заводу, остаток — после видео-проверки готового оборудования. Порядок фиксируем в договоре, документы — с НДС и ЭСФ.</p></details><details class="qa"><summary>Где вы находитесь?<span class="pm" aria-hidden="true"></span></summary><p>Офис в Алматы, ул. Жандосова, 4В. Работаем с понедельника по пятницу с 10:00 до 18:00.</p></details></div>
 </div></section>
 
 <section class="block" id="contact" style="padding-top:0"><div class="wrap"><div class="contact">
-  <div><span class="eyebrow">Заявка</span><h2>Получите расчёт стоимости</h2><p class="sub">Опишите оборудование и оставьте телефон — менеджер свяжется в рабочее время и подготовит расчёт с доставкой.</p>
-    <div class="cl"><div><span>Телефон</span><a href="tel:+77787586354">+7 (778) 758-63-54</a></div><div><span>WhatsApp</span><a href="https://wa.me/77787586354" target="_blank" rel="noopener">+7 778 758-63-54</a></div><div><span>Почта</span><a href="mailto:zhuma675@gmail.com">zhuma675@gmail.com</a></div><div><span>Адрес</span>Алматы, ул. Жандосова, 4В</div><div><span>Часы</span>Пн–Пт 10:00–18:00</div><div><span>TikTok</span><a href="https://www.tiktok.com/@eqiupcn" target="_blank" rel="noopener">@eqiupcn</a></div></div></div>
+  <div><span class="eyebrow">Заявка</span><h2>Получите КП от 3 заводов за 48 часов</h2><p class="sub">Опишите оборудование и оставьте телефон — менеджер свяжется в рабочее время и подготовит расчёт с доставкой.</p>
+    <div class="cl"><div><span>Телефон</span><a href="tel:+77787586354">+7 (778) 758-63-54</a></div><div><span>WhatsApp</span><a href="https://wa.me/77787586354" target="_blank" rel="noopener">+7 778 758-63-54</a></div><div><span>Почта</span><a href="mailto:sales@equipcngroup.com">sales@equipcngroup.com</a></div><div><span>Адрес</span>Алматы, ул. Жандосова, 4В</div><div><span>Часы</span>Пн–Пт 10:00–18:00</div><div><span>TikTok</span><a href="https://www.tiktok.com/@eqiupcn" target="_blank" rel="noopener">@eqiupcn</a></div></div></div>
   <div id="lead2" data-place="contact" data-leadform data-title="Получить стоимость с доставкой"></div>
 </div></div></section>
 </main>
