@@ -11,7 +11,7 @@ BRAND = "EQUIP CN GROUP"
 WA_NUM = "77787586354"   # WhatsApp
 TEL = "77787586354"          # телефон для звонков
 PHONE = "+7 778 758-63-54"
-EMAIL = "zhuma675@gmail.com"
+EMAIL = "sales@equipcngroup.com"
 CNY_PER_USD = 6.68      # ориентир ноябрь 2026
 KZT_PER_USD = 458.28    # НБ РК, 25.11.2026
 RATE_NOTE = "курс 1 $ = 458 ₸"
