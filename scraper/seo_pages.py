@@ -50,7 +50,7 @@ def org_ld():
         "knowsAbout": ["поставка оборудования из Китая", "поиск заводов в Китае", "производственные линии",
                        "станки из Китая", "пищевое оборудование", "оборудование для стройматериалов"],
         "sameAs": ["https://www.tiktok.com/@eqiupcn", "https://www.threads.com/@eqiupcn",
-                   "https://www.instagram.com/eqiupcn/", "https://satu.kz/c727753-equipcn.html"]
+                   "https://www.instagram.com/equipcngroup/", "https://satu.kz/c727753-equipcn.html"]
         + [f"https://{s}.equipcngroup.com/" for s, _ in SUBDOMAINS],
     }
 
