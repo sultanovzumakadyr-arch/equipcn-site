@@ -369,6 +369,14 @@ def pick(products, cats=None, kw=None, n=8):
     return pool[:n]
 
 
+REVIEWS = ('<h2>Отзывы клиентов в 2ГИС</h2><div class="rv2">'
+           + "".join(f'<div><span class="st">★★★★★</span><p>«{t}»</p><small>{n} · 2ГИС</small></div>' for t, n in [
+               ("Отличная логистическая компания! Доставка оборудования прошла без проблем, всё организовано на высоком уровне. Рекомендую!!!", "Санжар Ж."),
+               ("Заказали оборудование, помогли нам найти и вовремя доставили, спасибо!", "Алимжан А."),
+               ("Хорошая компания, работают быстро и ответственно. Рекомендую!", "Зайнитдин З.")])
+           + '</div><p class="note"><a href="https://2gis.kz/almaty/firm/70000001118815439/tab/reviews" target="_blank" rel="noopener">Все отзывы в 2ГИС →</a></p>')
+
+
 def build_all(products, gname, out_dir, P, tracking, dirs, lands):
     """P — модуль pages (page(), esc(), price_parts(), img_url(), lead_box, WA)."""
     esc = P.esc
@@ -395,12 +403,18 @@ def build_all(products, gname, out_dir, P, tracking, dirs, lands):
         rel = " · ".join(f'<a href="/{s}">{esc(by_slug[s]["h1"])}</a>' for s in x["links"] if s in by_slug)
         cats_links = " · ".join(f'<a href="/c/{c}">{esc(gname.get(c, c))}</a>' for c in (x.get("cats") or [])[:6])
         body = (f'<div class="crumbs"><a href="/">Главная</a> / {esc(x["h1"])}</div>'
-                f'<h1>{esc(x["h1"])}</h1>' + "".join(f"<p>{t}</p>" for t in x["intro"])
-                + f'<div class="cta"><a class="btn wa" href="#lead">Получить коммерческое предложение</a>'
-                  f'<a class="btn tel" href="{wa}?text={esc("Здравствуйте! " + x["h1"])}" target="_blank" rel="noopener">Написать в WhatsApp</a>'
+                + f'<div class="hero2"><h1>{esc(x["h1"])}</h1>'
+                  '<p class="lead2">Пришлите фото или ТЗ — за 48 часов пришлём коммерческое предложение от 3 проверенных заводов с ценой «до вашего города».</p>'
+                  '<ul class="chk"><li>Договор с ТОО, НДС к зачёту, ЭСФ</li><li>Видео-проверка на заводе до оплаты</li>'
+                  '<li>Доставка 30–45 дней по Казахстану</li><li>Монтаж, запуск и запчасти</li></ul>'
+                  f'<div class="cta"><a class="btn wag" href="{wa}?text={esc("Здравствуйте! Интересует: " + x["h1"])}" target="_blank" rel="noopener">Написать в WhatsApp</a>'
+                  '<a class="btn wa" href="#lead">Получить КП за 48 часов</a>'
                   f'<a class="btn tel" href="tel:{TEL}">{PHONE}</a></div>'
+                  '<div class="trust2"><span><b>5,0 ★</b> в 2ГИС</span><span><b>с 2020</b> года</span><span><b>441</b> позиция в каталоге</span><span>Алматы, ул. Жандосова, 4В</span></div></div>'
                 + (f'<h2>Примеры оборудования</h2><div class="grid">{cards(items)}</div>' if items else "")
                 + (f'<p class="note">Разделы каталога: {cats_links}</p>' if cats_links else "")
+                + REVIEWS
+                + '<div class="card"><h2>Почему EQUIP CN GROUP</h2>' + "".join(f"<p>{t}</p>" for t in x["intro"]) + '</div>'
                 + '<div class="card"><h2>Из чего складывается стоимость</h2><ul>' + "".join(f"<li>{esc(t)}</li>" for t in x["price"]) + "</ul>"
                 + '<p>Цены на сайте указаны «от» — за базовую комплектацию без доставки. Итоговую стоимость с доставкой до вашего города указываем в коммерческом предложении.</p></div>'
                 + "<h2>Как проходит заказ</h2>" + steps
