@@ -448,9 +448,16 @@ async function reminders(env) {
   }
 }
 
+// очередь и напоминания обрабатываются по расписанию (cron) и попутно при любом запросе — не чаще раза в минуту
+let lastHk = 0;
+async function housekeeping(env) {
+  try { await retryDue(env); await reminders(env); } catch (e) { log("hk_error", { code: String(e && e.message).slice(0, 60) }); }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (Date.now() - lastHk > 60_000) { lastHk = Date.now(); ctx.waitUntil(housekeeping(env)); }
     const origin = request.headers.get("Origin") || "";
     const okOrigin = ALLOWED.test(origin) ? origin : "https://equipcngroup.com";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(okOrigin) });
@@ -462,6 +469,7 @@ export default {
     return handleChat(request, env, ctx, origin);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(retryDue(env).then(() => reminders(env)));
+    log("cron_tick", {});
+    ctx.waitUntil(housekeeping(env));
   },
 };
