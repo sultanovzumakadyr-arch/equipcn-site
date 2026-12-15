@@ -118,7 +118,7 @@
   // FormSubmit: заявка приходит письмом на почту (Gmail), файл — вложением
   function sendMail(p, file) {
     var u = p.utm || {}, fd = new FormData();
-    var id = 'L' + Date.now().toString(36).toUpperCase();
+    var id = p.lead_id || ('L' + Date.now().toString(36).toUpperCase()); // тот же ID, что ушёл в CRM
     fd.append('_subject', 'Заявка с сайта equipcngroup.com: ' + String(p.product || p.need || 'оборудование').slice(0, 60));
     fd.append('_template', 'table');
     fd.append('_captcha', 'false');
@@ -183,7 +183,7 @@
       (FS ? (file && file.size > 10 * 1024 * 1024 ? Promise.reject('size') : Promise.resolve(null)) : readFile(file)).then(function (fd) {
         var p = {need: need, phone: phone, product: product, page: location.href.split('#')[0], landing: src.page || land.page || '',
           referrer: src.ref || land.ref || '', utm: utm(), device: (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop') + ' · ' + navigator.language,
-          website: f.website ? f.website.value : '', t_fill: Date.now() - t0, channel: channel()};
+          website: f.website ? f.website.value : '', t_fill: Date.now() - t0, channel: channel(), lead_id: f.getAttribute('data-lead-id') || ''};
         if (fd) { p.file_name = fd.name; p.file_type = fd.type; p.file_b64 = fd.b64; }
         return send(p, file).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
       }).then(function (r) {

@@ -8,6 +8,8 @@
   var msgs = [];
   try { msgs = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) { msgs = []; }
   var busy = false;
+  var CID = sessionStorage.getItem('eq_ai_cid') || ('A' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+  try { sessionStorage.setItem('eq_ai_cid', CID); } catch (e) {}
 
   function track(ev, p) {
     try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: ev }, p || {})); } catch (e) {}
@@ -76,13 +78,14 @@
   var opened = false;
   function open() {
     box.classList.add("open"); btn.style.display = "none";
-    if (!opened) { opened = true; render(); track("ai_chat_open"); }
+    if (!opened) { opened = true; render(); track("ai_chat_start"); }
     setTimeout(function () { ta.focus(); }, 50);
   }
   function close() { box.classList.remove("open"); btn.style.display = ""; }
   btn.onclick = open; box.querySelector(".eqai-x").onclick = close;
 
-  function sendLead(L) {
+  var sentIds = {};
+  function sendLead(L, sid) {
     var ep = cfg.endpoint;
     var chat = msgs.map(function (m) { return (m.role === "user" ? "Клиент: " : "Ассистент: ") + m.content; }).join("\n\n").slice(-6000);
     function fail() { add("assistant", "Не получилось передать заявку автоматически. Пожалуйста, напишите нам в WhatsApp: https://wa.me/77787586354"); }
@@ -92,10 +95,9 @@
     fd.append("_template", "table"); fd.append("_captcha", "false");
     fd.append("Источник", "ИИ-ассистент на сайте");
     fd.append("Телефон", L.phone || ""); fd.append("Имя", L.name || ""); fd.append("Что нужно", L.need || "");
-    fd.append("Город", L.city || ""); fd.append("Страница", location.href); fd.append("Переписка", chat);
+    fd.append("Город", L.city || ""); fd.append("Страница", location.href.split('#')[0]); fd.append("ID заявки", sid || ""); fd.append("Переписка", chat);
     fetch(ep, { method: "POST", headers: { Accept: "application/json" }, body: fd })
-      .then(function (r) { if (!r.ok) throw 0; track("generate_lead", { lead_source: "ai_chat" }); })
-      .catch(fail);
+      .catch(function () {}); // резервное письмо; заявка уже сохранена на сервере (CRM + Telegram)
   }
   function ask(q) {
     q = (q || "").trim(); if (!q || busy) return;
@@ -104,12 +106,17 @@
     msgs.push({ role: "user", content: q }); add("user", q); save();
     if (msgs.filter(function (m) { return m.role === "user"; }).length === 1) track("ai_chat_message");
     var t = document.createElement("div"); t.className = "eqai-typing"; t.textContent = "Консультант печатает…"; body.appendChild(t); body.scrollTop = body.scrollHeight;
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs, page: location.href }) })
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs, page: location.href.split('#')[0], chat_id: CID, attr: window.EQT ? (function (a) { return { ch: a.ch, q: a.q, lp: a.lp, ref: a.ref, t: a.t }; })(EQT.attr()) : {} }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var reply = (d && d.reply) || "Извините, не получилось ответить. Напишите нам в WhatsApp: https://wa.me/77787586354";
         msgs.push({ role: "assistant", content: reply }); add("assistant", reply); save();
-        if (d && d.lead_data) sendLead(d.lead_data);
+        if (d && d.lead_data && d.submission_id && !sentIds[d.submission_id]) {
+          sentIds[d.submission_id] = 1;
+          track("phone_provided", { lead_channel: "ai_chat" });
+          if (d.crm === "sent") { if (window.EQT) EQT.lead(d.submission_id, "ai_chat"); else track("generate_lead", { lead_source: "ai_chat", lead_channel: "ai_chat" }); }
+          sendLead(d.lead_data, d.submission_id);
+        }
       })
       .catch(function () { add("assistant", "Нет связи с консультантом. Напишите нам в WhatsApp: https://wa.me/77787586354"); })
       .then(function () { t.remove(); busy = false; send.disabled = false; ta.focus(); });

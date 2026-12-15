@@ -112,5 +112,42 @@
     }, true);
   }
 
-  window.EQT = {channelOf: channelOf, attr: attr, fields: fields, lead: lead, newId: newId, ev: ev, firstLead: firstLead};
+  /* Заявки в CRM: каждая отправка формы (главный сайт и поддомены) параллельно уходит на сервер заявок
+     (Cloudflare Worker → CRM + Telegram). Письмо на почту формы отправляют как раньше — это резервный канал.
+     Одна отправка = один submission_id (он же ID заявки в письме), повторный клик не создаёт вторую сделку. */
+  var LEAD_API = 'https://equipcn-assistant.sultanovzumakadyr.workers.dev/lead';
+  function val(f, n) { var el = f.elements && f.elements[n]; return el && typeof el.value === 'string' ? el.value.trim() : ''; }
+  function crm(o, place) {
+    return fetch(LEAD_API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(o), keepalive: true})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.crm) lead(o.submission_id, place); // сделка подтверждена CRM → одна конверсия на ID
+        else if (!d || !d.ok) ev('crm_error', {error_type: String(d && d.error || 'server').slice(0, 30), form_location: place});
+        return d;
+      })
+      .catch(function () { ev('crm_error', {error_type: 'network', form_location: place}); });
+  }
+  document.addEventListener('input', function (e) {
+    var f = e.target && e.target.form; if (f && !f.__eqT0) f.__eqT0 = Date.now();
+  }, true);
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || !f.matches || !f.matches('form[data-lead], form.lead')) return;
+    if (val(f, 'website') || val(f, '_honey')) return;                 // бот
+    var phone = val(f, 'phone');
+    if (phone.replace(/\D/g, '').length < 10) return;                  // форма сама покажет ошибку
+    var product = val(f, 'product'), need = val(f, 'need') || val(f, 'msg');
+    var sid = f.getAttribute('data-lead-id');
+    var sig = phone.replace(/\D/g, '') + '|' + need + '|' + product;
+    if (!sid || f.__eqSig !== sig) { sid = newId(); f.setAttribute('data-lead-id', sid); } // новая потребность = новая заявка
+    if (f.__eqSent === sid) return;                                     // двойной клик
+    f.__eqSent = sid; f.__eqSig = sig;
+    var a = attr(), place = location.hostname + location.pathname;
+    crm({submission_id: sid, name: val(f, 'name'), phone: phone, email: val(f, 'email'), city: val(f, 'city'),
+         need: need, product: product, page: location.href.split('#')[0],
+         lead_channel: (product || /^\/(p|product)\//.test(location.pathname)) ? 'product_form' : 'form',
+         attr: {ch: a.ch, q: a.q, lp: a.lp, ref: a.ref, t: a.t}, t_fill: f.__eqT0 ? Date.now() - f.__eqT0 : 0}, place);
+  }, true);
+
+  window.EQT = {channelOf: channelOf, attr: attr, fields: fields, lead: lead, newId: newId, ev: ev, firstLead: firstLead, crm: crm};
 })();
