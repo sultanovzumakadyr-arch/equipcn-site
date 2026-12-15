@@ -21,6 +21,7 @@
  *   TG_PEOPLE             — (необязательно) Text, JSON {"@username": номер_менеджера_CRM} — кто нажал «Взял», тот ответственный в CRM
  *   DB                    — привязка D1 (база equipcn_leads)
  *   AI                    — привязка Workers AI (расшифровка голосовых)
+ *   VOICES                — привязка Workers KV (архив голосовых, хранятся 1 год; ссылки с подписью в заявке)
  *   MODEL                 — (необязательно) модель, по умолчанию claude-haiku-5-5
  */
 
@@ -198,7 +199,9 @@ async function notify(env, id, p, crm) {
   const text = `🔔 <b>Новая заявка</b> · ${esc(SRC_RU[p.source] || p.source)}${p.lead_channel ? " / " + esc(p.lead_channel) : ""}\n\n`
     + `👤 ${esc(p.name || "без имени")}\n📞 ${esc(p.phone)}\n` + (p.city ? `📍 ${esc(p.city)}\n` : "")
     + `🛠 ${esc(p.need)}\n` + (p.product && p.product !== p.need ? `📦 ${esc(p.product)}\n` : "")
-    + `🔗 ${esc(p.page)}\n\n${st} · <code>${esc(id)}</code>`;
+    + `🔗 ${esc(p.page)}\n`
+    + ((p.voice_links || []).length ? (p.voice_links || []).map((l, i) => `🎧 <a href="${esc(l)}">Голосовое ${i + 1}</a>`).join("\n") + "\n" : "")
+    + `\n${st} · <code>${esc(id)}</code>`;
   const r = await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true,
     reply_markup: { inline_keyboard: [[{ text: "✋ Взял в работу", callback_data: "take:" + id.slice(0, 50) }, { text: "Написать в WhatsApp", url: wa }]] } });
   return r && r.ok ? r.result.message_id : null;
@@ -334,7 +337,10 @@ async function handleChat(request, env, ctx, origin) {
         return json({ reply: text || "Напишите, пожалуйста, подробнее, какое оборудование вас интересует.", lead: !!lead, lead_data: lead && lead.data, submission_id: lead && lead.id, crm: lead && lead.status }, 200, origin);
       }
       const t = tool.input || {};
-      const chat = history.map(m => (m.role === "user" ? "Клиент: " : "Ассистент: ") + m.content).join("\n");
+      const vids = (Array.isArray(input.voice_ids) ? input.voice_ids : []).filter(v => /^V[a-z0-9]{6,20}$/.test(String(v))).slice(-10);
+      const vlinks = vids.length ? await voiceLinks(env, new URL(request.url).origin, vids) : [];
+      const chat = history.map(m => (m.role === "user" ? "Клиент: " : "Ассистент: ") + m.content).join("\n")
+        + (vlinks.length ? "\n\nГолосовые сообщения клиента (архив):\n" + vlinks.join("\n") : "");
       const host = (() => { try { return new URL(page).hostname; } catch (e) { return ""; } })();
       const p = leadFromInput({ submission_id: str(input.chat_id, 40) + "-" + str(t.phone, 50).replace(/\D/g, "").slice(-6) + "-" + str(t.need, 160).length,
         name: t.name, phone: t.phone, city: t.city, need: [t.need, t.budget && "бюджет: " + t.budget, t.timing && "срок: " + t.timing].filter(Boolean).join("; "),
@@ -344,6 +350,7 @@ async function handleChat(request, env, ctx, origin) {
       else {
         if (!p.submission_id || p.submission_id.length < 10) p.submission_id = "C" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         p.chat_full = chat;
+        if (vlinks.length) p.voice_links = vlinks;
         const r = await enqueue(env, ctx, p);
         lead = { id: p.submission_id, status: r.status, data: { phone: p.phone, name: p.name, need: p.need, city: p.city } };
         result = "Заявка передана менеджеру.";
@@ -402,20 +409,34 @@ async function handleVoice(request, env, origin) {
   let text = "";
   try { text = await transcribe(env, buf); } catch (e) { log("stt_error", { code: String(e && e.message).slice(0, 60) }); return json({ error: "stt" }, 200, origin); }
   const url = new URL(request.url), page = cleanUrl(url.searchParams.get("page") || "");
-  // голосовое сразу в группу заявок: менеджер может послушать оригинал
-  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && text) {
-    try {
-      const fd = new FormData();
-      const type = request.headers.get("Content-Type") || "audio/webm";
-      const ext = /mp4|m4a|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
-      fd.append("chat_id", String(env.TELEGRAM_CHAT_ID));
-      fd.append("caption", ("🎤 Голосовое в чате на сайте\n«" + text + "»\n" + page).slice(0, 1000));
-      fd.append("document", new Blob([buf], { type }), "voice." + ext);
-      await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, { method: "POST", body: fd });
-    } catch (e) { log("voice_tg_error", {}); }
+  // оригинал — в архив (Workers KV, 1 год); в Telegram уходит только заявка с телефоном, со ссылками на голосовые
+  let voice_id = null;
+  if (env.VOICES && text) {
+    voice_id = "V" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const type = (request.headers.get("Content-Type") || "audio/webm").split(";")[0];
+    try { await env.VOICES.put(voice_id, buf, { expirationTtl: 365 * 86400, metadata: { type, page, text: text.slice(0, 500), t: Date.now() } }); }
+    catch (e) { voice_id = null; log("voice_store_error", {}); }
   }
-  log("voice_ok", { bytes: buf.length });
-  return json({ text }, 200, origin);
+  log("voice_ok", { bytes: buf.length, stored: !!voice_id });
+  return json({ text, voice_id }, 200, origin);
+}
+
+
+async function voiceSig(env, id) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("equipcn-voice:" + id + ":" + (env.LEADS_WEBHOOK_SECRET || env.TELEGRAM_BOT_TOKEN || "")));
+  return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function voiceLinks(env, origin, ids) {
+  const out = [];
+  for (const id of ids) out.push(`${origin}/voice/${id}?s=${await voiceSig(env, id)}`);
+  return out;
+}
+async function serveVoice(env, url) {
+  const id = url.pathname.split("/")[2] || "";
+  if (!/^V[a-z0-9]{6,20}$/.test(id) || url.searchParams.get("s") !== await voiceSig(env, id) || !env.VOICES) return new Response("Не найдено", { status: 404 });
+  const r = await env.VOICES.getWithMetadata(id, { type: "arrayBuffer" });
+  if (!r || !r.value) return new Response("Запись удалена или не найдена", { status: 404 });
+  return new Response(r.value, { headers: { "Content-Type": (r.metadata && r.metadata.type) || "audio/webm", "Content-Disposition": `inline; filename="${id}.webm"`, "Cache-Control": "private, max-age=3600" } });
 }
 
 /* ------------------------------------------------------------------ ИИ-помощник менеджеров (личка с ботом) */
@@ -601,6 +622,7 @@ export default {
     const okOrigin = ALLOWED.test(origin) ? origin : "https://equipcngroup.com";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(okOrigin) });
     if (request.method === "GET" && url.pathname === "/setup/telegram") return setupTelegram(env, url);
+    if (request.method === "GET" && url.pathname.startsWith("/voice/")) return serveVoice(env, url);
     if (request.method === "POST" && url.pathname === "/tg") return handleTg(request, env);
     if (request.method !== "POST") return json({ ok: true, service: "equipcn-assistant" }, 200, okOrigin);
     if (!ALLOWED.test(origin)) return json({ error: "forbidden" }, 403, okOrigin);
