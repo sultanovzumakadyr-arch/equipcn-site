@@ -8,6 +8,7 @@
   var msgs = [];
   try { msgs = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) { msgs = []; }
   var busy = false;
+  var voiceIds = []; try { voiceIds = JSON.parse(sessionStorage.getItem("eq_ai_voice") || "[]"); } catch (e) {}
   var CID = sessionStorage.getItem('eq_ai_cid') || ('A' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
   try { sessionStorage.setItem('eq_ai_cid', CID); } catch (e) {}
 
@@ -109,7 +110,7 @@
     msgs.push({ role: "user", content: q }); add("user", q); save();
     if (msgs.filter(function (m) { return m.role === "user"; }).length === 1) track("ai_chat_message");
     var t = document.createElement("div"); t.className = "eqai-typing"; t.textContent = "Консультант печатает…"; body.appendChild(t); body.scrollTop = body.scrollHeight;
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs, page: location.href.split('#')[0], chat_id: CID, attr: window.EQT ? (function (a) { return { ch: a.ch, q: a.q, lp: a.lp, ref: a.ref, t: a.t }; })(EQT.attr()) : {} }) })
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs, page: location.href.split('#')[0], chat_id: CID, voice_ids: voiceIds.slice(-10), attr: window.EQT ? (function (a) { return { ch: a.ch, q: a.q, lp: a.lp, ref: a.ref, t: a.t }; })(EQT.attr()) : {} }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var reply = (d && d.reply) || "Извините, не получилось ответить. Напишите нам в WhatsApp: https://wa.me/77787586354";
@@ -148,6 +149,7 @@
         fetch(API.replace(/\/?$/, "/voice") + "?page=" + encodeURIComponent(location.href.split("#")[0]), { method: "POST", headers: { "Content-Type": blob.type }, body: blob })
           .then(function (r) { return r.json(); })
           .then(function (d) { t.remove(); busy = false; send.disabled = false; mic.disabled = false;
+            if (d && d.voice_id) { voiceIds.push(d.voice_id); try { sessionStorage.setItem("eq_ai_voice", JSON.stringify(voiceIds.slice(-10))); } catch (e) {} }
             if (d && d.text) ask("🎤 " + d.text);
             else add("assistant", "Не получилось разобрать голосовое. Попробуйте ещё раз или напишите текстом."); })
           .catch(function () { t.remove(); busy = false; send.disabled = false; mic.disabled = false; add("assistant", "Не получилось отправить голосовое. Напишите текстом или в WhatsApp: https://wa.me/77787586354"); });
