@@ -31,8 +31,9 @@
     + ".eqai-typing{align-self:flex-start;color:#64748b;font-size:13px;padding:4px 8px}"
     + ".eqai-chips{display:flex;flex-wrap:wrap;gap:6px}.eqai-chips button{border:1px solid #c7d2fe;background:#eef2ff;color:#1e3a8a;border-radius:999px;padding:6px 10px;font:500 13px/1.2 inherit;cursor:pointer}"
     + ".eqai-ft{display:flex;gap:8px;padding:10px;border-top:1px solid #e5e9f2;background:#fff}"
-    + ".eqai-ft textarea{flex:1;resize:none;border:1px solid #d6dce8;border-radius:12px;padding:9px 11px;font:15px/1.35 inherit;max-height:96px;outline:none}"
-    + ".eqai-ft textarea:focus{border-color:#1d4ed8}.eqai-ft button{background:#1d4ed8;color:#fff;border:0;border-radius:12px;padding:0 14px;font-weight:600;cursor:pointer}"
+    + ".eqai-box .eqai-ft textarea{flex:1;resize:none;border:1px solid #d6dce8!important;border-radius:12px;padding:9px 11px!important;font-family:inherit;font-size:16px!important;line-height:1.35;font-weight:400;min-height:42px!important;height:42px;max-height:110px;outline:none;color:#0f172a!important;-webkit-text-fill-color:#0f172a;background:#fff!important;caret-color:#1d4ed8}"
+    + ".eqai-box .eqai-ft textarea::placeholder{color:#94a3b8!important;-webkit-text-fill-color:#94a3b8}"
+    + ".eqai-box .eqai-ft textarea:focus{border-color:#1d4ed8!important}.eqai-ft button{background:#1d4ed8;color:#fff;border:0;border-radius:12px;padding:0 14px;font-weight:600;cursor:pointer}"
     + ".eqai-ft .mic{background:#eef2ff;color:#1d4ed8;padding:0 12px;font-size:18px}.eqai-ft .mic.rec{background:#dc2626;color:#fff;animation:eqp 1s infinite}"
     + "@keyframes eqp{50%{opacity:.6}}"
     + ".eqai-ft button:disabled{opacity:.5}.eqai-note{font-size:11px;color:#94a3b8;text-align:center;padding:0 10px 8px;background:#fff}"
@@ -157,5 +158,5 @@
   };
   form.onsubmit = function (e) { e.preventDefault(); var q = ta.value; ta.value = ""; ask(q); };
   ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.onsubmit(e); } });
-  ta.addEventListener("input", function () { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 96) + "px"; });
+  ta.addEventListener("input", function () { ta.style.height = "auto"; ta.style.height = Math.max(42, Math.min(ta.scrollHeight, 110)) + "px"; });
 })();
