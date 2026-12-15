@@ -27,6 +27,7 @@
 
 const KB_URL = "https://equipcngroup.com/assistant-kb.txt";
 const KB_FULL_URL = "https://equipcngroup.com/assistant-kb-full.txt";
+const SATU_URL = "https://equipcngroup.com/satu-catalog.txt"; // все товары магазина equipcn.satu.kz (обновляется по воскресеньям)
 const CRM_URL_DEFAULT = "https://kamardin-team-guide.kamardin001.chatgpt.site/api/leads";
 const ALLOWED = /^https:\/\/([a-z0-9-]+\.)?equipcngroup\.com$/;
 const MAX_TURNS = 16, MAX_LEN = 1500, MAX_BODY = 64 * 1024, MAX_TRIES = 5;
@@ -34,6 +35,7 @@ const SOURCES = ["google_ads", "chatgpt_ads", "instagram", "subdomain", "ai_chat
 
 let kbCache = { text: "", at: 0 };
 let kbFull = { items: [], at: 0 };
+let satuCat = { items: [], at: 0 };
 
 const RULES = `Ты — онлайн-консультант компании EQUIP CN GROUP (Алматы) на сайте equipcngroup.com. Компания подбирает и поставляет оборудование из Китая в Казахстан и СНГ.
 
@@ -443,7 +445,7 @@ async function serveVoice(env, url) {
 const MANAGER_RULES = `Ты — ИИ-помощник менеджеров по продажам EQUIP CN GROUP (Алматы): поставка оборудования из Китая в Казахстан и СНГ. С тобой пишет сотрудник компании, а не клиент.
 
 Что ты делаешь:
-- Отвечаешь на вопросы по каталогу (сайт equipcngroup.com и магазин на Сату): модели, цены «от», характеристики, ссылки. Давай ссылки на сайт и, если есть, на Сату.
+- Отвечаешь на вопросы по каталогу (сайт equipcngroup.com и магазин equipcn.satu.kz — более 4000 товаров): модели, цены «от», характеристики, артикулы, ссылки. Давай ссылки на сайт и/или на Сату. Если подходящих позиций несколько — перечисли 3–7 лучших с ценами.
 - Готовишь готовые тексты для клиента: ответ в WhatsApp, письмо, коммерческое предложение, сравнение 2–3 вариантов, ответы на возражения. Пиши так, чтобы менеджер мог сразу скопировать.
 - Подсказываешь, какие вопросы задать клиенту, чтобы подобрать оборудование (производительность, сырьё, помещение, электричество 380 В, город, бюджет, сроки).
 - Отвечаешь по заявкам из списка «Последние заявки», если спрашивают.
@@ -457,6 +459,14 @@ async function getKbFull() {
     if (r.ok) kbFull = { items: (await r.text()).split("\n## ").slice(1).map(t => ({ t: "## " + t, l: t.toLowerCase() })), at: Date.now() };
   } catch (e) {}
   return kbFull.items;
+}
+async function getSatu() {
+  if (satuCat.items.length && Date.now() - satuCat.at < 3600_000) return satuCat.items;
+  try {
+    const r = await fetch(SATU_URL, { cf: { cacheTtl: 3600 } });
+    if (r.ok) satuCat = { items: (await r.text()).split("\n").filter(Boolean).map(t => ({ t, l: t.toLowerCase() })), at: Date.now() };
+  } catch (e) {}
+  return satuCat.items;
 }
 function searchKb(items, q, n) {
   const words = [...new Set(String(q).toLowerCase().replace(/[^a-zа-яё0-9 ]/gi, " ").split(/\s+/).filter(w => w.length >= 3).map(w => w.slice(0, Math.max(4, w.length - 2))))];
@@ -507,10 +517,11 @@ async function managerChat(env, msg) {
   try { const h = D && await D.prepare("SELECT v FROM kv WHERE k=?").bind(hk).first(); hist = h ? JSON.parse(h.v) : []; } catch (e) {}
   hist.push({ role: "user", content: text }); hist = hist.slice(-12);
   while (hist.length && hist[0].role !== "user") hist.shift();
-  const [kb, items, leads] = await Promise.all([getKB(), getKbFull(), recentLeads(env)]);
-  const found = searchKb(items, hist.filter(m => m.role === "user").slice(-3).map(m => m.content).join(" "), 20);
+  const [kb, items, satu, leads] = await Promise.all([getKB(), getKbFull(), getSatu(), recentLeads(env)]);
+  const q = hist.filter(m => m.role === "user").slice(-3).map(m => m.content).join(" ");
+  const found = searchKb(items, q, 15), foundSatu = searchKb(satu, q, 40);
   const system = [{ type: "text", text: MANAGER_RULES }, { type: "text", text: kb, cache_control: { type: "ephemeral" } },
-    { type: "text", text: (found.length ? "Подробные карточки товаров по запросу (описание, характеристики, Сату):\n" + found.join("\n\n") : "") + "\n\nПоследние заявки (время Алматы):\n" + (leads || "нет") }];
+    { type: "text", text: (found.length ? "Подробные карточки товаров по запросу (описание, характеристики, Сату):\n" + found.join("\n\n") : "") + (foundSatu.length ? `\n\nМагазин на Сату (всего ${satu.length} товаров), подходящие по запросу — название | цена | наличие | артикул | ссылка:\n` + foundSatu.join("\n") : "") + "\n\nПоследние заявки (время Алматы):\n" + (leads || "нет") }];
   let answer = "";
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
