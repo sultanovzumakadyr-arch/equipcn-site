@@ -328,7 +328,7 @@ a.cd:hover{border-color:var(--accent)}.cd.dark{background:var(--navy);border-col
  .dorb{display:block;position:relative;height:720px;margin:10px -60px 0;user-select:none}
  .dorb svg.rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
  .dorb .core{position:absolute;left:50%;top:50%;width:196px;height:196px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#3d8bf5,#0B3D91 75%);box-shadow:0 30px 60px -20px rgba(11,61,145,.55),0 0 0 14px rgba(47,128,237,.08),0 0 0 30px rgba(47,128,237,.05);display:grid;place-items:center;text-align:center;color:#fff;z-index:2}
- .dorb .core .gear{position:absolute;inset:18px;opacity:.16}
+ .dorb .core .gear{position:absolute;inset:18px;opacity:.16;pointer-events:none}.dorb .core>div{position:relative;z-index:1}
  .dorb .core .gear g{transform-origin:24px 24px;animation:spin 60s linear infinite}
  .dorb .core b{display:block;font-family:var(--display);font-size:3rem;line-height:1;font-weight:800}
  .dorb .core span{display:block;font-size:.95rem;color:#cfe1fb;margin-top:4px}
@@ -642,6 +642,7 @@ var off=0,paused=false,last=0,reduce=matchMedia('(prefers-reduced-motion: reduce
 function place(){chips.forEach(function(c){var r=R[c.ring],a=c.a0+off;c.el.style.left=(W/2+r.rx*Math.cos(a))+'px';c.el.style.top=(H/2+r.ry*Math.sin(a))+'px';});}
 function tick(t){if(!last)last=t;var dt=Math.min(64,t-last);last=t;if(!paused&&!reduce&&box.offsetParent)off+=dt*0.000045;place();requestAnimationFrame(tick);}
 box.addEventListener('mouseover',function(e){if(e.target.closest('.och'))paused=true});box.addEventListener('mouseout',function(e){if(e.target.closest('.och'))paused=false});
+box.querySelector('.core a').addEventListener('click',function(e){e.preventDefault();var f=document.getElementById('lead');if(!f)return;f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){var i=f.querySelector('textarea,input[name=need],input[type=tel]');if(i)i.focus({preventScroll:true});},700);});
 geom();place();requestAnimationFrame(tick);addEventListener('resize',function(){geom();place();});
 })();
 </script>
