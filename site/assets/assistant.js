@@ -33,6 +33,8 @@
     + ".eqai-ft{display:flex;gap:8px;padding:10px;border-top:1px solid #e5e9f2;background:#fff}"
     + ".eqai-ft textarea{flex:1;resize:none;border:1px solid #d6dce8;border-radius:12px;padding:9px 11px;font:15px/1.35 inherit;max-height:96px;outline:none}"
     + ".eqai-ft textarea:focus{border-color:#1d4ed8}.eqai-ft button{background:#1d4ed8;color:#fff;border:0;border-radius:12px;padding:0 14px;font-weight:600;cursor:pointer}"
+    + ".eqai-ft .mic{background:#eef2ff;color:#1d4ed8;padding:0 12px;font-size:18px}.eqai-ft .mic.rec{background:#dc2626;color:#fff;animation:eqp 1s infinite}"
+    + "@keyframes eqp{50%{opacity:.6}}"
     + ".eqai-ft button:disabled{opacity:.5}.eqai-note{font-size:11px;color:#94a3b8;text-align:center;padding:0 10px 8px;background:#fff}"
     + "@media(max-width:560px){.eqai-btn{bottom:76px;right:12px;padding:11px 14px}.eqai-btn .t{display:none}.eqai-box{right:0;left:0;bottom:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -44,10 +46,10 @@
   box.className = "eqai-box"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Онлайн-консультант EQUIP CN GROUP");
   box.innerHTML = '<div class="eqai-hd"><div class="eqai-av">EQ</div><div><b>Консультант EQUIP CN GROUP</b><small>ИИ-ассистент · отвечает сразу</small></div><button class="eqai-x" type="button" aria-label="Закрыть">×</button></div>'
     + '<div class="eqai-body"></div>'
-    + '<form class="eqai-ft"><textarea rows="1" placeholder="Напишите вопрос…" maxlength="1500"></textarea><button type="submit">➤</button></form>'
+    + '<form class="eqai-ft"><textarea rows="1" placeholder="Напишите вопрос или запишите голосовое…" maxlength="1500"></textarea><button type="button" class="mic" aria-label="Записать голосовое" title="Записать голосовое">🎤</button><button type="submit">➤</button></form>'
     + '<div class="eqai-note">Ответы готовит ИИ, точную цену подтвердит менеджер</div>';
   document.body.appendChild(btn); document.body.appendChild(box);
-  var body = box.querySelector(".eqai-body"), form = box.querySelector("form"), ta = box.querySelector("textarea"), send = form.querySelector("button");
+  var body = box.querySelector(".eqai-body"), form = box.querySelector("form"), ta = box.querySelector("textarea"), send = form.querySelector("button[type=submit]"), mic = form.querySelector(".mic");
 
   function linkify(t) {
     var e = t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -121,6 +123,38 @@
       .catch(function () { add("assistant", "Нет связи с консультантом. Напишите нам в WhatsApp: https://wa.me/77787586354"); })
       .then(function () { t.remove(); busy = false; send.disabled = false; ta.focus(); });
   }
+
+  /* голосовое: запись до 60 с → расшифровка на сервере → обычное сообщение в чат (оригинал уходит менеджерам) */
+  var rec = null, chunks = [], recT = null;
+  if (!(navigator.mediaDevices && window.MediaRecorder)) mic.style.display = "none";
+  function stopRec() { if (rec && rec.state === "recording") rec.stop(); }
+  mic.onclick = function () {
+    if (rec && rec.state === "recording") { stopRec(); return; }
+    if (busy) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"], type = "";
+      for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) { type = types[i]; break; }
+      rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); chunks = [];
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        clearTimeout(recT); stream.getTracks().forEach(function (t) { t.stop(); });
+        mic.classList.remove("rec"); mic.textContent = "🎤"; ta.placeholder = "Напишите вопрос или запишите голосовое…";
+        var blob = new Blob(chunks, { type: (rec.mimeType || type || "audio/webm").split(";")[0] });
+        if (blob.size < 2000) return;
+        busy = true; send.disabled = true; mic.disabled = true;
+        var t = document.createElement("div"); t.className = "eqai-typing"; t.textContent = "Расшифровываю голосовое…"; body.appendChild(t); body.scrollTop = body.scrollHeight;
+        track("ai_voice_message");
+        fetch(API.replace(/\/?$/, "/voice") + "?page=" + encodeURIComponent(location.href.split("#")[0]), { method: "POST", headers: { "Content-Type": blob.type }, body: blob })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { t.remove(); busy = false; send.disabled = false; mic.disabled = false;
+            if (d && d.text) ask("🎤 " + d.text);
+            else add("assistant", "Не получилось разобрать голосовое. Попробуйте ещё раз или напишите текстом."); })
+          .catch(function () { t.remove(); busy = false; send.disabled = false; mic.disabled = false; add("assistant", "Не получилось отправить голосовое. Напишите текстом или в WhatsApp: https://wa.me/77787586354"); });
+      };
+      rec.start(); mic.classList.add("rec"); mic.textContent = "■"; ta.placeholder = "Идёт запись… нажмите ■, чтобы отправить";
+      recT = setTimeout(stopRec, 60000);
+    }).catch(function () { add("assistant", "Нет доступа к микрофону. Разрешите микрофон в браузере или напишите текстом."); });
+  };
   form.onsubmit = function (e) { e.preventDefault(); var q = ta.value; ta.value = ""; ask(q); };
   ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.onsubmit(e); } });
   ta.addEventListener("input", function () { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 96) + "px"; });
