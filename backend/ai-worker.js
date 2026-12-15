@@ -361,15 +361,18 @@ async function handleLead(request, env, ctx, origin) {
   if (bytes(raw) > MAX_BODY) return json({ ok: false, error: "too_large" }, 413, origin);
   let input; try { input = JSON.parse(raw); } catch (e) { return json({ ok: false, error: "bad_json" }, 400, origin); }
   if (str(input.website, 50) || str(input._honey, 50)) return json({ ok: true, status: "ignored" }, 200, origin); // бот
-  if (Number(input.t_fill) > 0 && Number(input.t_fill) < 1500) return json({ ok: true, status: "ignored" }, 200, origin);
-  if (!(await rateOk(env, request, "lead", 8, 600))) return json({ ok: false, error: "rate" }, 429, origin);
+  // быстрое заполнение (автозаполнение браузера) — не спам: заявку принимаем, защищают honeypot и лимит частоты
+  if (!(await rateOk(env, request, "lead", 20, 600))) return json({ ok: false, error: "rate" }, 429, origin);
   const host = new URL(origin).hostname;
   const p = leadFromInput(input, host);
   if (!p.submission_id || p.submission_id.length < 6) return json({ ok: false, error: "submission_id" }, 400, origin);
   if (!p.phone) return json({ ok: false, error: "phone" }, 400, origin);
   if (!p.need) p.need = "Заявка с сайта (без описания)";
   if (!SOURCES.includes(p.source)) p.source = "website";
-  const r = await enqueue(env, ctx, p);
+  // заявка сохраняется в очереди сразу; ответ посетителю — не дольше ~4 с, запись в CRM доделывается в фоне
+  const work = enqueue(env, ctx, p);
+  ctx.waitUntil(work.catch(e => log("lead_bg_error", { id: p.submission_id, code: String(e && e.message).slice(0, 60) })));
+  const r = await Promise.race([work, new Promise(res => setTimeout(() => res({ status: "accepted" }), 4000))]);
   return json({ ok: true, submission_id: p.submission_id, status: r.status, crm: r.status === "sent" }, 200, origin);
 }
 
