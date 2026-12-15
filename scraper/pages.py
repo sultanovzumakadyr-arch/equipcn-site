@@ -103,7 +103,7 @@ def page(title, desc, canonical, body, head_extra="", image=None):
 <footer><div class="wrap">© 2020–2026 EQUIP CN GROUP · Подбор и поставка промышленного оборудования из Китая · Алматы, ул. Жандосова, 4В · <a href="tel:+77787586354">{PHONE}</a> · WhatsApp <a href="https://wa.me/77787586354">+7 778 758-63-54</a> · <a href="mailto:sales@equipcngroup.com">sales@equipcngroup.com</a> · Доставка по Казахстану и СНГ
 <div class="dirs">{{DIRS}}</div><div class="dirs">{{LANDS}}</div><div class="dirs">{{SEO_LINKS}}</div><div class="dirs">{{SUB_LINKS}}</div><p><a href="/about">О компании</a> · <a href="/voprosy">Вопросы и ответы</a> · <a href="/privacy">Политика обработки данных</a></p></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
-<script defer src="/assets/eq-track.js?v=1" data-clicks="off"></script><script defer src="/assets/lead.js?v=5"></script><script defer src="/assets/assistant.js?v=1"></script>
+<script defer src="/assets/eq-track.js?v=1" data-clicks="off"></script><script defer src="/assets/lead.js?v=5"></script><script defer src="/assets/assistant.js?v=2"></script>
 </body></html>"""
 
 
