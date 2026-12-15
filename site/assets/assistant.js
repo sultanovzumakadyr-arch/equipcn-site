@@ -82,6 +82,21 @@
   function close() { box.classList.remove("open"); btn.style.display = ""; }
   btn.onclick = open; box.querySelector(".eqai-x").onclick = close;
 
+  function sendLead(L) {
+    var ep = cfg.endpoint;
+    var chat = msgs.map(function (m) { return (m.role === "user" ? "Клиент: " : "Ассистент: ") + m.content; }).join("\n\n").slice(-6000);
+    function fail() { add("assistant", "Не получилось передать заявку автоматически. Пожалуйста, напишите нам в WhatsApp: https://wa.me/77787586354"); }
+    if (!ep) { fail(); return; }
+    var fd = new FormData();
+    fd.append("_subject", "Заявка из ИИ-чата на сайте: " + String(L.need || "оборудование").slice(0, 60));
+    fd.append("_template", "table"); fd.append("_captcha", "false");
+    fd.append("Источник", "ИИ-ассистент на сайте");
+    fd.append("Телефон", L.phone || ""); fd.append("Имя", L.name || ""); fd.append("Что нужно", L.need || "");
+    fd.append("Город", L.city || ""); fd.append("Страница", location.href); fd.append("Переписка", chat);
+    fetch(ep, { method: "POST", headers: { Accept: "application/json" }, body: fd })
+      .then(function (r) { if (!r.ok) throw 0; track("generate_lead", { lead_source: "ai_chat" }); })
+      .catch(fail);
+  }
   function ask(q) {
     q = (q || "").trim(); if (!q || busy) return;
     busy = true; send.disabled = true;
@@ -94,7 +109,7 @@
       .then(function (d) {
         var reply = (d && d.reply) || "Извините, не получилось ответить. Напишите нам в WhatsApp: https://wa.me/77787586354";
         msgs.push({ role: "assistant", content: reply }); add("assistant", reply); save();
-        if (d && d.lead) track("generate_lead", { lead_source: "ai_chat" });
+        if (d && d.lead_data) sendLead(d.lead_data);
       })
       .catch(function () { add("assistant", "Нет связи с консультантом. Напишите нам в WhatsApp: https://wa.me/77787586354"); })
       .then(function () { t.remove(); busy = false; send.disabled = false; ta.focus(); });
