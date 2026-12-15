@@ -103,7 +103,7 @@ def page(title, desc, canonical, body, head_extra="", image=None):
 <footer><div class="wrap">© 2020–2026 EQUIP CN GROUP · Подбор и поставка промышленного оборудования из Китая · Алматы, ул. Жандосова, 4В · <a href="tel:+77787586354">{PHONE}</a> · WhatsApp <a href="https://wa.me/77787586354">+7 778 758-63-54</a> · <a href="mailto:sales@equipcngroup.com">sales@equipcngroup.com</a> · Доставка по Казахстану и СНГ
 <div class="dirs">{{DIRS}}</div><div class="dirs">{{LANDS}}</div><div class="dirs">{{SEO_LINKS}}</div><div class="dirs">{{SUB_LINKS}}</div><p><a href="/about">О компании</a> · <a href="/voprosy">Вопросы и ответы</a> · <a href="/privacy">Политика обработки данных</a></p></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
-<script defer src="/assets/eq-track.js?v=3" data-clicks="off"></script><script defer src="/assets/lead.js?v=7"></script><script defer src="/assets/assistant.js?v=2"></script>
+<script defer src="/assets/eq-track.js?v=3" data-clicks="off"></script><script defer src="/assets/lead.js?v=7"></script><script defer src="/assets/assistant.js?v=3"></script>
 </body></html>"""
 
 
@@ -130,6 +130,19 @@ def assistant_kb(products, gname, sp):
         price = price_parts(p.get("price"))[1] if str(p.get("price") or "").strip() else "цена по запросу"
         nm = re.split(r"\s+[|—]\s+", p["name"])[0][:90]
         out.append(f"- {nm} | {price} | {gname.get(p.get('cat'), '')} | /p/{p['id']}")
+    return "\n".join(out) + "\n"
+
+
+def assistant_kb_full(products, gname):
+    """Расширенный каталог для ИИ-помощника менеджеров: описание, характеристики, ссылка на Сату."""
+    strip = lambda t: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(t or ""))).strip()
+    out = ["# Каталог EQUIP CN GROUP для менеджеров (сайт + Сату)", ""]
+    for p in products:
+        price = price_parts(p.get("price"))[1] if str(p.get("price") or "").strip() else "цена по запросу"
+        specs = "; ".join(f"{a}: {b}" for a, b in (p.get("specs") or [])[:8])
+        satu = ("https://satu.kz" + p["path"]) if str(p.get("path") or "").startswith("/p") else ""
+        out.append(f"## {p['name'][:140]}\nЦена: {price} | Раздел: {gname.get(p.get('cat'), '')} | Сайт: {SITE}/p/{p['id']}" + (f" | Сату: {satu}" if satu else "")
+                   + (f"\nХарактеристики: {specs[:600]}" if specs else "") + (f"\nОписание: {strip(p.get('desc'))[:350]}" if p.get("desc") else ""))
     return "\n".join(out) + "\n"
 
 
@@ -249,6 +262,7 @@ def build(products, groups, out_dir, tracking="", logo=None):
     counts = {k: len(v) for k, v in by_cat.items()}
     (out_dir / "llms.txt").write_text(seo_pages.llms_txt(groups, counts), "utf8")
     (out_dir / "assistant-kb.txt").write_text(assistant_kb(products, gname, seo_pages), "utf8")
+    (out_dir / "assistant-kb-full.txt").write_text(assistant_kb_full(products, gname), "utf8")
     (out_dir / "privacy.html").write_text(page("Политика обработки данных | EQUIP CN GROUP", "Как EQUIP CN GROUP обрабатывает данные из заявок.",
                                                f"{SITE}/privacy", PRIVACY, tracking).replace("{DIRS}", dirs).replace("{LANDS}", lands), "utf8")
     import seo_pages
