@@ -121,7 +121,7 @@
     return fetch(LEAD_API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(o), keepalive: true})
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d && d.crm) lead(o.submission_id, place); // сделка подтверждена CRM → одна конверсия на ID
+        if (d && d.ok && d.status !== 'ignored') lead(o.submission_id, place); // заявка сохранена сервером (CRM + Telegram) → одна конверсия на ID
         else if (!d || !d.ok) ev('crm_error', {error_type: String(d && d.error || 'server').slice(0, 30), form_location: place});
         return d;
       })
