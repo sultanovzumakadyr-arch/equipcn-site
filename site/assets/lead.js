@@ -187,7 +187,11 @@
           referrer: src.ref || land.ref || '', utm: utm(), device: (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop') + ' · ' + navigator.language,
           website: f.website ? f.website.value : '', t_fill: Date.now() - t0, channel: channel(), lead_id: f.getAttribute('data-lead-id') || '', name: (f.elements['name'] && f.elements['name'].value || '').trim()};
         if (fd) { p.file_name = fd.name; p.file_type = fd.type; p.file_b64 = fd.b64; }
-        return send(p, file).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
+        var mail = send(p, file).then(function (r) { if (!r || !r.ok) throw new Error(r && r.error || 'server'); return r; })
+          .catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
+        // заявка принята, как только её сохранил сервер заявок (CRM + Telegram) ИЛИ ушло письмо — что раньше
+        var crm = (f.__eqCrm || Promise.reject('no_crm')).then(function (d) { if (d && d.ok && d.status !== 'ignored') return {ok: true, id: d.submission_id}; throw new Error('crm'); });
+        return new Promise(function (res, rej) { var fails = 0; [crm, mail].forEach(function (pr) { pr.then(res, function (e) { if (++fails === 2) rej(e); }); }); });
       }).then(function (r) {
         if (!r || !r.ok) throw new Error(r && r.error || 'server');
         if (window.EQT ? EQT.lead(r.id, formPlace(f)) && false : firstLead(r.id)) { // одна заявка = одна конверсия (EQT.lead сам шлёт generate_lead)

@@ -143,11 +143,27 @@
     if (f.__eqSent === sid) return;                                     // двойной клик
     f.__eqSent = sid; f.__eqSig = sig;
     var a = attr(), place = location.hostname + location.pathname;
-    crm({submission_id: sid, name: val(f, 'name'), phone: phone, email: val(f, 'email'), city: val(f, 'city'),
+    f.__eqCrm = crm({submission_id: sid, name: val(f, 'name'), phone: phone, email: val(f, 'email'), city: val(f, 'city'),
          need: need, product: product, page: location.href.split('#')[0],
          lead_channel: (product || /^\/(p|product)\//.test(location.pathname)) ? 'product_form' : 'form',
          attr: {ch: a.ch, q: a.q, lp: a.lp, ref: a.ref, t: a.t}, t_fill: f.__eqT0 ? Date.now() - f.__eqT0 : 0}, place);
+    if (f.matches('form.lead')) f.__eqCrm.then(function (d) { if (d && d.ok && d.status !== 'ignored') okSub(f); });
   }, true);
+  /* Поддомены: заявка сохранена на сервере → показываем «Спасибо», даже если письмо-дубль на почту не ушло. */
+  var OK_TXT = 'Спасибо! Заявка отправлена. Менеджер свяжется с вами и уточнит цену с доставкой.';
+  function okSub(f) {
+    var note = f.querySelector('.lead-note'), btn = f.querySelector('button[type=submit]');
+    function apply() {
+      if (note && note.textContent !== OK_TXT) note.textContent = OK_TXT;
+      if (btn) { btn.disabled = true; btn.textContent = 'Заявка отправлена'; }
+    }
+    apply();
+    if (note && window.MutationObserver && !f.__eqObs) {
+      f.__eqObs = new MutationObserver(function () { if (/Не получилось/.test(note.textContent)) apply(); });
+      f.__eqObs.observe(note, {childList: true, characterData: true, subtree: true});
+      setTimeout(function () { f.__eqObs.disconnect(); f.__eqObs = null; if (btn) btn.disabled = false; }, 60000);
+    }
+  }
 
   window.EQT = {channelOf: channelOf, attr: attr, fields: fields, lead: lead, newId: newId, ev: ev, firstLead: firstLead, crm: crm};
 })();
