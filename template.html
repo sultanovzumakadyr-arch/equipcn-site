@@ -304,6 +304,22 @@ a.cd:hover{border-color:var(--accent)}.cd.dark{background:var(--navy);border-col
  footer details.fmore summary::after{content:" ▾"}
  footer details.fmore[open] summary::after{content:" ▴"}
 }
+
+/* ===== направления: минималистичная сетка ===== */
+.bento{grid-template-columns:repeat(4,1fr)!important;grid-auto-rows:1fr!important;grid-auto-flow:row!important;gap:12px!important}
+.bento .bx,.bento .bx.big,.bento .bx.wide{grid-column:auto!important;grid-row:auto!important;display:grid;grid-template-columns:56px minmax(0,1fr) 18px;grid-template-areas:"img name go" "img n go";column-gap:14px;row-gap:2px;align-items:center;justify-content:stretch;min-height:76px;padding:12px 14px 12px 12px!important;border-radius:16px;background:#fff!important;color:var(--text)!important;border:1px solid var(--edge);box-shadow:none;transition:border-color .2s,box-shadow .2s,transform .2s}
+.bento .bx:hover{border-color:var(--accent);box-shadow:0 10px 24px -16px rgba(47,128,237,.55);transform:translateY(-2px)}
+.bento .bx .bxp,.bento .bx.big .bxp{grid-area:img;position:static;width:56px!important;height:56px;border-radius:12px;object-fit:cover;opacity:1!important;transform:none!important;-webkit-mask-image:none;mask-image:none;mix-blend-mode:normal;background:#eef4fd}
+.bento .bx .ill,.bento .bx.big .ill{grid-area:img;position:static!important;width:56px!important;height:56px;max-width:none;margin:0!important;padding:12px;border-radius:12px;background:#eef4fd;color:var(--light)!important;opacity:1}
+.bento .bx.hasp .ill{display:none}
+.bento .bx-cta{background:var(--navy)!important;border-color:var(--navy)!important}.bento .bx.bx-cta h3{color:#fff!important}.bento .bx.bx-cta .n{color:#c9d4ea!important}.bento .bx h3 br{display:none}.bento .bx.bx-cta .ill{background:rgba(255,255,255,.12)!important;color:#fff!important;display:grid!important;place-items:center;font-size:1.4rem;padding:0!important}.bento .bx-cta::after{color:#fff;opacity:1;transform:none}
+.bento .bx h3,.bento .bx.big h3{grid-area:name;align-self:end;font-size:1rem!important;font-weight:600;line-height:1.25;letter-spacing:0;text-shadow:none!important;color:var(--text)!important;margin:0}
+.bento .bx .n,.bento .bx.big .n{grid-area:n;align-self:start;position:static!important;font-family:inherit;font-size:.84rem!important;font-weight:500!important;line-height:1.3!important;color:var(--muted)!important;margin:0!important}
+.bento .bx::after{content:"→";grid-area:go;color:var(--light);font-weight:600;opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s}
+.bento .bx:hover::after{opacity:1;transform:none}
+@media(max-width:1100px){.bento{grid-template-columns:repeat(3,1fr)!important}}
+@media(max-width:800px){.bento{grid-template-columns:repeat(2,1fr)!important}}
+@media(max-width:560px){.bento{grid-template-columns:1fr!important;grid-auto-rows:auto!important;gap:8px!important}.bento .bx,.bento .bx.big,.bento .bx.wide{grid-template-columns:48px minmax(0,1fr) 18px;padding:10px 12px 10px 10px!important;min-height:0}.bento .bx .bxp,.bento .bx .ill{width:48px!important;height:48px}.bento .bx .ill{padding:9px}.bento .bx::after{opacity:1;transform:none}}
 </style></head><body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg class="" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><g fill="var(--logo)" transform="rotate(22.5 24 24)"><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="9.6" fill="#fff"/><path d="M19.6 24.6l3.4 3.4 6.6-7.6" fill="none" stroke="var(--logo)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="wm">EQUIP CN GROUP</b></a>
@@ -564,11 +580,13 @@ document.querySelectorAll('[data-cnt]').forEach(el=>{const k=el.dataset.cnt,n=k=
 })();
 
 // фото товаров в плитках направлений
-(function(){if(matchMedia('(max-width:560px)').matches)return;
+(function(){
  document.querySelectorAll('.bento .bx').forEach(bx=>{const m=(bx.getAttribute('onclick')||'').match(/openGroup\('(\w+)'\)/);if(!m)return;
   const p=PRODUCTS.find(x=>x.cat===m[1]&&x.images&&x.images.length&&!/^https?:/.test(x.images[0]))||PRODUCTS.find(x=>x.cat===m[1]&&x.images&&x.images.length);if(!p)return;
   const im=new Image();im.className='bxp';im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.src=(/^https?:/.test(p.images[0])?'':'/')+p.images[0];
   im.onload=()=>bx.classList.add('hasp');bx.appendChild(im);});
+ (function(){const b=document.querySelector('.bento');if(b&&!b.querySelector('.bx-cta')){const a=document.createElement('a');a.className='bx bx-cta';a.href='#lead';a.innerHTML='<span class="ill">＋</span><h3>Нет нужного?</h3><span class="n">Пришлите фото или ТЗ</span>';b.appendChild(a);}})();
+ document.querySelectorAll('.bento .bx .n').forEach(n=>{const t=n.textContent.trim();if(/^\d+$/.test(t)){const k=+t%100,d=k%10;n.textContent=t+' '+(k>10&&k<20?'позиций':d==1?'позиция':d>=2&&d<=4?'позиции':'позиций');}});
 })();
 </script><div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="https://wa.me/77787586354" target="_blank" rel="noopener">WhatsApp</a></div>
 <script defer src="/assets/eq-track.js?v=3" data-clicks="off"></script><script defer src="/assets/lead.js?v=7"></script><script defer src="/assets/assistant.js?v=5"></script>
@@ -577,7 +595,7 @@ document.querySelectorAll('[data-cnt]').forEach(el=>{const k=el.dataset.cnt,n=k=
 var b=document.querySelector('.hb-menu'),m=document.querySelector('.mnav');
 if(b&&m){b.addEventListener('click',function(){var o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)});m.addEventListener('click',function(e){if(e.target.closest('a'))m.classList.remove('open')});}
 var bento=document.querySelector('.bento');
-if(bento&&bento.children.length>8){var n=bento.querySelectorAll('.bx').length;var btn=document.createElement('button');btn.type='button';btn.className='btn btn-line bento-more';btn.textContent='Показать все направления ('+n+')';btn.onclick=function(){bento.classList.add('all-open');btn.remove()};bento.after(btn);}
+if(bento&&bento.children.length>8){var n=bento.querySelectorAll('.bx:not(.bx-cta)').length;var btn=document.createElement('button');btn.type='button';btn.className='btn btn-line bento-more';btn.textContent='Показать все направления ('+n+')';btn.onclick=function(){bento.classList.add('all-open');btn.remove()};bento.after(btn);}
 ['popular','reviews','solutions'].forEach(function(id){var c=document.querySelector('#'+id+' .cards');if(c){var h=document.createElement('span');h.className='swipe-hint';h.textContent='Листайте вбок →';c.before(h);}});
 var why=[...document.querySelectorAll('section.block')].find(function(x){return /посредник/i.test(x.textContent.slice(0,400))});if(why)why.classList.add('why4');
 var fd=document.querySelectorAll('footer .fdirs');
