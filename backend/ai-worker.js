@@ -6,6 +6,7 @@
  *   POST /lead      — заявки с форм equipcngroup.com и поддоменов (общий скрипт /assets/eq-track.js).
  *   GET  /setup/telegram — подключает вебхук бота и показывает группы, где он есть.
  *   POST /voice     — голосовое из чата на сайте → текст (Workers AI Whisper) + оригинал в группу заявок.
+ *   POST /wa         — входящие WhatsApp (Green-API) → заявка в CRM и Telegram; GET /setup/whatsapp — подключить вебхук.
  *   POST /tg        — вебхук Telegram; в личке с ботом — ИИ-помощник менеджеров (только участники группы заявок): кнопка «Взял в работу» (проверка по секрету, выведенному из токена).
  *   cron (каждые 5 мин) — повтор временных отказов CRM, напоминания 15/60 мин, сводка в 10:00 (Алматы).
  *
@@ -198,10 +199,11 @@ async function notify(env, id, p, crm) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return null;
   const wa = "https://wa.me/" + p.phone.replace(/\D/g, "");
   const st = crm.state === "sent" ? "✅ в CRM" : crm.code === "no_secret" ? "⏳ CRM ещё не подключена" : crm.state === "review" ? "⚠️ проверить в CRM" : crm.state === "failed" ? "❌ не записана в CRM (" + crm.code + ")" : "⏳ запись в CRM повторится";
-  const text = `🔔 <b>Новая заявка</b> · ${esc(SRC_RU[p.source] || p.source)}${p.lead_channel ? " / " + esc(p.lead_channel) : ""}\n\n`
+  const isWa = p.lead_channel === "whatsapp";
+  const text = `🔔 <b>Новая заявка</b> · ${isWa ? "💬 WhatsApp" : esc(SRC_RU[p.source] || p.source) + (p.lead_channel ? " / " + esc(p.lead_channel) : "")}\n\n`
     + `👤 ${esc(p.name || "без имени")}\n📞 ${esc(p.phone)}\n` + (p.city ? `📍 ${esc(p.city)}\n` : "")
     + `🛠 ${esc(p.need)}\n` + (p.product && p.product !== p.need ? `📦 ${esc(p.product)}\n` : "")
-    + `🔗 ${esc(p.page)}\n`
+    + (isWa ? (p.chat ? `💬 ${esc(p.chat.replace(/^Клиент: /gm, "").slice(0, 700))}\n` : "") : `🔗 ${esc(p.page)}\n`)
     + ((p.voice_links || []).length ? (p.voice_links || []).map((l, i) => `🎧 <a href="${esc(l)}">Голосовое ${i + 1}</a>`).join("\n") + "\n" : "")
     + `\n${st} · <code>${esc(id)}</code>`;
   const r = await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true,
@@ -621,8 +623,126 @@ async function reminders(env) {
 
 // очередь и напоминания обрабатываются по расписанию (cron) и попутно при любом запросе — не чаще раза в минуту
 let lastHk = 0;
+
+/* ------------------------------------------------------------------ WhatsApp → CRM (через Green-API)
+ * Каждый новый клиент, написавший в WhatsApp компании, становится заявкой: CRM + Telegram, как с сайта.
+ * Сообщения клиента собираются ~25 секунд (чтобы «Здравствуйте» и сам вопрос попали в одну заявку).
+ * Повторные сообщения того же номера в течение 30 дней новую заявку не создают; в первый час они
+ * приходят ответом к заявке в Telegram. Номер, уже оставивший заявку на сайте за 30 дней, — не дублируем.
+ * Настройки: GREEN_API_ID (Text), GREEN_API_TOKEN (Secret), GREEN_API_URL (Text, адрес apiUrl из кабинета),
+ * WA_IGNORE (Text, номера сотрудников через запятую — их сообщения не считаются заявками).
+ */
+const WA_DEBOUNCE = 25_000, WA_REPEAT = 30 * 86400_000, WA_FOLLOW = 3600_000;
+async function waToken(env) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("equipcn-wa:" + (env.GREEN_API_TOKEN || "")));
+  return [...new Uint8Array(h)].slice(0, 18).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function waApi(env, method) {
+  return (env.GREEN_API_URL || "https://api.green-api.com").replace(/\/+$/, "") + "/waInstance" + env.GREEN_API_ID + "/" + method + "/" + env.GREEN_API_TOKEN;
+}
+async function setupWhatsapp(env, url) {
+  if (!env.GREEN_API_ID || !env.GREEN_API_TOKEN) return json({ ok: false, error: "Добавьте GREEN_API_ID и GREEN_API_TOKEN в настройках Worker" }, 200, "*");
+  const body = { webhookUrl: url.origin + "/wa", webhookUrlToken: await waToken(env), incomingWebhook: "yes",
+    outgoingWebhook: "no", outgoingMessageWebhook: "no", outgoingAPIMessageWebhook: "no", stateWebhook: "no", deviceWebhook: "no", pollMessageWebhook: "no" };
+  let set = null, state = null;
+  try { set = await (await fetch(waApi(env, "setSettings"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json(); } catch (e) { set = { error: "network" }; }
+  try { state = await (await fetch(waApi(env, "getStateInstance"))).json(); } catch (e) {}
+  return json({ ok: !!(set && set.saveSettings), webhook: body.webhookUrl, whatsapp: state && state.stateInstance }, 200, "*");
+}
+function waDigits(chatId) { return String(chatId || "").split("@")[0].replace(/\D/g, ""); }
+async function waText(env, md, origin) {
+  const t = md && md.typeMessage, f = (md && md.fileMessageData) || {};
+  if (t === "textMessage") return str(md.textMessageData && md.textMessageData.textMessage, 2000);
+  if (t === "extendedTextMessage" || t === "quotedMessage") return str(md.extendedTextMessageData && md.extendedTextMessageData.text, 2000);
+  if (t === "audioMessage" && f.downloadUrl) {
+    try {
+      const buf = new Uint8Array(await (await fetch(f.downloadUrl)).arrayBuffer());
+      if (buf.length && buf.length < 8 * 1024 * 1024) {
+        const text = await transcribe(env, buf);
+        let link = "";
+        if (env.VOICES) {
+          const id = "V" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+          await env.VOICES.put(id, buf, { expirationTtl: 365 * 86400, metadata: { type: (f.mimeType || "audio/ogg").split(";")[0], page: "whatsapp", text: str(text, 500), t: Date.now() } });
+          link = (await voiceLinks(env, origin, [id]))[0] || "";
+        }
+        return "🎤 " + (text || "голосовое сообщение") + (link ? " (" + link + ")" : "");
+      }
+    } catch (e) { log("wa_audio_error", {}); }
+    return "🎤 голосовое сообщение";
+  }
+  if (["imageMessage", "videoMessage", "documentMessage"].includes(t)) {
+    const kind = t === "imageMessage" ? "📷 фото" : t === "videoMessage" ? "🎬 видео" : "📄 файл " + str(f.fileName, 80);
+    return kind + (f.caption ? ": " + str(f.caption, 1000) : "") + (f.downloadUrl ? " " + str(f.downloadUrl, 500) : "");
+  }
+  if (t === "locationMessage") return "📍 геолокация";
+  if (t === "contactMessage") return "👤 контакт";
+  return t ? "[" + str(t, 40) + "]" : "";
+}
+async function handleWa(request, env, ctx) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!env.GREEN_API_TOKEN || auth !== "Bearer " + await waToken(env)) return new Response("forbidden", { status: 403 });
+  let w; try { w = await request.json(); } catch (e) { return new Response("ok"); }
+  if (!w || w.typeWebhook !== "incomingMessageReceived") return new Response("ok");
+  const sd = w.senderData || {}, chatId = String(sd.chatId || "");
+  if (!chatId.endsWith("@c.us")) return new Response("ok"); // группы, рассылки, статусы — не заявки
+  const digits = waDigits(chatId);
+  const ignore = String(env.WA_IGNORE || "").split(",").map(x => x.replace(/\D/g, "")).filter(Boolean);
+  if (!digits || ignore.some(x => digits.endsWith(x.slice(-10)))) return new Response("ok");
+  const D = await db(env); if (!D) return new Response("ok");
+  const text = await waText(env, w.messageData, new URL(request.url).origin);
+  const now = Date.now();
+  const done = await D.prepare("SELECT v FROM kv WHERE k=?").bind("wal:" + digits).first();
+  if (done) {
+    const o = JSON.parse(done.v);
+    if (now - o.t < WA_REPEAT) { // клиент уже в работе
+      if (now - o.t < WA_FOLLOW && o.tg && (o.n || 0) < 8 && text && env.TELEGRAM_CHAT_ID) {
+        await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, reply_to_message_id: o.tg, text: "💬 WhatsApp, " + (sd.senderName || digits) + ":\n" + text.slice(0, 1500), disable_web_page_preview: true });
+        o.n = (o.n || 0) + 1; await D.prepare("UPDATE kv SET v=? WHERE k=?").bind(JSON.stringify(o), "wal:" + digits).run();
+      }
+      return new Response("ok");
+    }
+  }
+  const k = "wab:" + digits, cur = await D.prepare("SELECT v FROM kv WHERE k=?").bind(k).first();
+  const b = cur ? JSON.parse(cur.v) : { first: now, msgs: [] };
+  b.last = now; b.name = str(sd.senderName || sd.chatName, 120) || b.name || "";
+  if (text) b.msgs.push(text); b.msgs = b.msgs.slice(-30);
+  await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind(k, JSON.stringify(b)).run();
+  log("wa_in", { buffered: b.msgs.length });
+  ctx.waitUntil(new Promise(r => setTimeout(r, WA_DEBOUNCE + 1000)).then(() => waFlush(env)));
+  return new Response("ok");
+}
+async function waFlush(env) {
+  const D = await db(env); if (!D) return;
+  const now = Date.now();
+  const rows = (await D.prepare("SELECT k, v FROM kv WHERE k LIKE 'wab:%'").all()).results || [];
+  for (const r of rows) {
+    const b = JSON.parse(r.v), digits = r.k.slice(4);
+    if (now - b.last < WA_DEBOUNCE && now - b.first < 10 * 60_000) continue;
+    const del = await D.prepare("DELETE FROM kv WHERE k=? AND v=?").bind(r.k, r.v).run(); // атомарно забираем буфер
+    if (!del.meta.changes) continue;
+    const phone = normPhone("+" + digits);
+    if (!phone) continue;
+    const recent = await D.prepare("SELECT id, tg_msg FROM leads WHERE created_at>? AND payload LIKE ? ORDER BY created_at DESC LIMIT 1").bind(now - WA_REPEAT, '%"phone":"' + phone + '"%').first();
+    if (recent) { // уже есть заявка с сайта — новую не создаём, просто сообщаем в ветку
+      if (recent.tg_msg && env.TELEGRAM_CHAT_ID && b.msgs.length) await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, reply_to_message_id: recent.tg_msg, text: "💬 Клиент написал в WhatsApp:\n" + b.msgs.join("\n").slice(0, 1500), disable_web_page_preview: true });
+      await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind("wal:" + digits, JSON.stringify({ t: now, tg: recent.tg_msg || 0, n: 0 })).run();
+      continue;
+    }
+    const chat = b.msgs.map(m => "Клиент: " + m).join("\n");
+    const firstReal = b.msgs.find(m => !/^(здравствуйте|здраствуйте|добрый (день|вечер)|привет|салам|сәлем|алло|hi|hello)[\s!.,]*$/i.test(m.trim())) || b.msgs[0] || "";
+    const hid = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wa:" + digits)))].slice(0, 6).map(x => x.toString(16).padStart(2, "0")).join("");
+    const p = { submission_id: "W" + hid + "-" + b.first.toString(36), name: b.name, phone, email: "", city: "",
+      need: str(firstReal.replace(/\s+/g, " "), 160) || "Сообщение в WhatsApp", product: "", page: "https://wa.me/77787586354",
+      utm: { lead_channel: "whatsapp" }, chat, chat_full: chat, lead_channel: "whatsapp", source: "website" };
+    await enqueue(env, null, p);
+    const row = await D.prepare("SELECT tg_msg FROM leads WHERE id=?").bind(p.submission_id).first();
+    await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind("wal:" + digits, JSON.stringify({ t: now, tg: (row && row.tg_msg) || 0, n: 0 })).run();
+    log("wa_lead", { id: p.submission_id });
+  }
+}
+
 async function housekeeping(env) {
-  try { await retryDue(env); await reminders(env); } catch (e) { log("hk_error", { code: String(e && e.message).slice(0, 60) }); }
+  try { await waFlush(env); await retryDue(env); await reminders(env); } catch (e) { log("hk_error", { code: String(e && e.message).slice(0, 60) }); }
 }
 
 export default {
@@ -635,6 +755,8 @@ export default {
     if (request.method === "GET" && url.pathname === "/setup/telegram") return setupTelegram(env, url);
     if (request.method === "GET" && url.pathname.startsWith("/voice/")) return serveVoice(env, url);
     if (request.method === "POST" && url.pathname === "/tg") return handleTg(request, env);
+    if (request.method === "GET" && url.pathname === "/setup/whatsapp") return setupWhatsapp(env, url);
+    if (request.method === "POST" && url.pathname === "/wa") return handleWa(request, env, ctx);
     if (request.method !== "POST") return json({ ok: true, service: "equipcn-assistant" }, 200, okOrigin);
     if (!ALLOWED.test(origin)) return json({ error: "forbidden" }, 403, okOrigin);
     if (url.pathname === "/lead") return handleLead(request, env, ctx, origin);
