@@ -8,12 +8,11 @@
  *
  * Настройки Worker (Settings → Variables and Secrets):
  *   ANTHROPIC_API_KEY — секрет (тип Secret), ключ с console.anthropic.com
- *   LEAD_ENDPOINT     — (необязательно) куда слать заявки, по умолчанию formsubmit, как формы сайта
+ *   LEAD_ENDPOINT     — (необязательно) свой адрес для заявок с сервера; по умолчанию заявку отправляет браузер клиента на адрес форм сайта
  *   MODEL             — (необязательно) модель, по умолчанию claude-haiku-5-5
  */
 
 const KB_URL = "https://equipcngroup.com/assistant-kb.txt";
-const DEFAULT_LEAD = "https://formsubmit.co/ajax/zhuma675@gmail.com";
 const ALLOWED = /^https:\/\/([a-z0-9-]+\.)?equipcngroup\.com$/;
 const MAX_TURNS = 16, MAX_LEN = 1500;
 
@@ -98,7 +97,7 @@ async function sendLead(env, lead, history, page) {
     "Страница": page || "",
     "Переписка": chat.slice(-6000),
   };
-  const r = await fetch(env.LEAD_ENDPOINT || DEFAULT_LEAD, {
+  const r = await fetch(env.LEAD_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json", "Origin": "https://equipcngroup.com", "Referer": "https://equipcngroup.com/" },
     body: JSON.stringify(body),
@@ -134,23 +133,24 @@ export default {
 
     try {
       let messages = history.slice();
-      let lead = false;
+      let lead = false, leadData = null;
       for (let step = 0; step < 3; step++) {
         const res = await claude(env, system, messages);
         const tool = (res.content || []).find(c => c.type === "tool_use");
         if (!tool) {
           const text = (res.content || []).filter(c => c.type === "text").map(c => c.text).join("\n").trim();
-          return json({ reply: text || "Напишите, пожалуйста, подробнее, какое оборудование вас интересует.", lead }, 200, okOrigin);
+          return json({ reply: text || "Напишите, пожалуйста, подробнее, какое оборудование вас интересует.", lead, lead_data: leadData }, 200, okOrigin);
         }
-        let ok = false;
-        try { ok = await sendLead(env, tool.input || {}, history, page); } catch (e) { ok = false; }
-        lead = lead || ok;
+        // заявку отправляет браузер клиента (как формы сайта); сервер — только если задан свой LEAD_ENDPOINT
+        leadData = Object.assign({}, tool.input || {});
+        if (env.LEAD_ENDPOINT) { try { await sendLead(env, leadData, history, page); } catch (e) {} }
+        lead = true;
         messages = messages.concat(
           { role: "assistant", content: res.content },
-          { role: "user", content: [{ type: "tool_result", tool_use_id: tool.id, content: ok ? "Заявка передана менеджеру." : "Не удалось сохранить заявку — попроси клиента написать в WhatsApp https://wa.me/77787586354" }] },
+          { role: "user", content: [{ type: "tool_result", tool_use_id: tool.id, content: "Заявка передана менеджеру." }] },
         );
       }
-      return json({ reply: "Спасибо! Менеджер свяжется с вами в ближайшее время.", lead }, 200, okOrigin);
+      return json({ reply: "Спасибо! Менеджер свяжется с вами в ближайшее время.", lead, lead_data: leadData }, 200, okOrigin);
     } catch (e) {
       return json({ error: "ai", reply: "Извините, ассистент временно недоступен. Напишите нам в WhatsApp: https://wa.me/77787586354" }, 200, okOrigin);
     }
