@@ -89,6 +89,7 @@
     var id = 'lf' + Math.random().toString(36).slice(2, 7);
     return '<form class="lf" data-lead novalidate>' +
       (o.title ? '<div class="lf-t">' + o.title + '</div>' : '') +
+      '<label for="' + id + 'm">Ваше имя <small>(необязательно)</small><input id="' + id + 'm" name="name" maxlength="120" autocomplete="name" placeholder="Например: Константин"></label>' +
       '<label for="' + id + 'p">Ваш номер телефона<input id="' + id + 'p" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></label>' +
       '<label for="' + id + 'n">Какое оборудование нужно? <small>(необязательно)</small><input id="' + id + 'n" name="need" maxlength="2000" placeholder="' + esc(o.ph || 'Например: линия газоблоков') + '" value="' + (o.need ? esc(o.need) : '') + '"></label>' +
       '<label class="lf-file" for="' + id + 'f"><input id="' + id + 'f" name="file" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"><span>📎 Прикрепить фото или ТЗ <small>(необязательно, до 10 МБ)</small></span></label>' +
@@ -123,6 +124,7 @@
     fd.append('_template', 'table');
     fd.append('_captcha', 'false');
     fd.append('_honey', p.website || '');
+    if (p.name) fd.append('Имя', p.name);
     fd.append('Телефон', p.phone);
     fd.append('Что нужно', p.need || '—');
     if (p.product) fd.append('Товар', p.product);
@@ -183,7 +185,7 @@
       (FS ? (file && file.size > 10 * 1024 * 1024 ? Promise.reject('size') : Promise.resolve(null)) : readFile(file)).then(function (fd) {
         var p = {need: need, phone: phone, product: product, page: location.href.split('#')[0], landing: src.page || land.page || '',
           referrer: src.ref || land.ref || '', utm: utm(), device: (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop') + ' · ' + navigator.language,
-          website: f.website ? f.website.value : '', t_fill: Date.now() - t0, channel: channel(), lead_id: f.getAttribute('data-lead-id') || ''};
+          website: f.website ? f.website.value : '', t_fill: Date.now() - t0, channel: channel(), lead_id: f.getAttribute('data-lead-id') || '', name: (f.elements['name'] && f.elements['name'].value || '').trim()};
         if (fd) { p.file_name = fd.name; p.file_type = fd.type; p.file_b64 = fd.b64; }
         return send(p, file).catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
       }).then(function (r) {
