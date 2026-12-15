@@ -233,6 +233,13 @@ def write_legacy_product_redirects(site_dir):
         "p136253831-avtomaticheskij-kromkooblitsovochnyj-stanok.html": "136253831",
         "p133424860-avtomaticheskij-sverlilnyj-stanok.html": "133424860",
     }
+    # все старые адреса товаров Сату (/p123-slug.html) → наши карточки /p/123
+    sp = ROOT / "data" / "scraped.json"
+    if sp.exists():
+        for x in json.loads(sp.read_text("utf8")):
+            path = str(x.get("path", "")).lstrip("/")
+            if re.fullmatch(r"p\d+-[a-z0-9-]+\.html", path):
+                legacy_products.setdefault(path, str(x["id"]))
     for old_file, product_id in legacy_products.items():
         if not (site_dir / "p" / f"{product_id}.html").is_file():
             continue
