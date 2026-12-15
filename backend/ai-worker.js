@@ -4,8 +4,9 @@
  * Маршруты:
  *   POST /          — ИИ-чат (виджет /assets/assistant.js). Когда клиент дал телефон, заявка создаётся на сервере.
  *   POST /lead      — заявки с форм equipcngroup.com и поддоменов (общий скрипт /assets/eq-track.js).
- *   GET  /setup/telegram — однократно: показывает ID чатов, где есть бот (только пока TELEGRAM_CHAT_ID не задан).
- *   cron (каждые 5 мин) — повтор временных отказов CRM.
+ *   GET  /setup/telegram — подключает вебхук бота и показывает группы, где он есть.
+ *   POST /tg        — вебхук Telegram: кнопка «Взял в работу» (проверка по секрету, выведенному из токена).
+ *   cron (каждые 5 мин) — повтор временных отказов CRM, напоминания 15/60 мин, сводка в 10:00 (Алматы).
  *
  * Схема: браузер → Worker → CRM (POST /api/leads с X-Webhook-Secret). Секрет есть только здесь.
  * Очередь — D1 (привязка DB): одна отправка = один submission_id, повторный клик не создаёт вторую сделку.
@@ -16,6 +17,7 @@
  *   LEADS_WEBHOOK_SECRET  — Secret, тот же, что в CRM (ChatGPT Sites)
  *   TELEGRAM_BOT_TOKEN    — Secret, токен бота
  *   TELEGRAM_CHAT_ID      — Text, ID группы для уведомлений
+ *   TG_PEOPLE             — (необязательно) Text, JSON {"@username": номер_менеджера_CRM} — кто нажал «Взял», тот ответственный в CRM
  *   DB                    — привязка D1 (база equipcn_leads)
  *   MODEL                 — (необязательно) модель, по умолчанию claude-haiku-5-5
  */
@@ -112,11 +114,17 @@ const SCHEMA = [
     next_at INTEGER DEFAULT 0, last_code TEXT, deal_id TEXT, contact_id TEXT, source TEXT, channel TEXT, payload TEXT, chat_full TEXT, tg_msg INTEGER)`,
   `CREATE INDEX IF NOT EXISTS leads_status ON leads(status, next_at)`,
   `CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, exp INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`,
 ];
+const ALTERS = ["ALTER TABLE leads ADD COLUMN taken_by TEXT", "ALTER TABLE leads ADD COLUMN taken_at INTEGER", "ALTER TABLE leads ADD COLUMN remind INTEGER DEFAULT 0"];
 let schemaReady = false;
 async function db(env) {
   if (!env.DB) return null;
-  if (!schemaReady) { for (const q of SCHEMA) await env.DB.prepare(q).run(); schemaReady = true; }
+  if (!schemaReady) {
+    for (const q of SCHEMA) await env.DB.prepare(q).run();
+    for (const q of ALTERS) { try { await env.DB.prepare(q).run(); } catch (e) { /* колонка уже есть */ } }
+    schemaReady = true;
+  }
   return env.DB;
 }
 
@@ -188,7 +196,7 @@ async function notify(env, id, p, crm) {
     + `🛠 ${esc(p.need)}\n` + (p.product && p.product !== p.need ? `📦 ${esc(p.product)}\n` : "")
     + `🔗 ${esc(p.page)}\n\n${st} · <code>${esc(id)}</code>`;
   const r = await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true,
-    reply_markup: { inline_keyboard: [[{ text: "Написать в WhatsApp", url: wa }]] } });
+    reply_markup: { inline_keyboard: [[{ text: "✋ Взял в работу", callback_data: "take:" + id.slice(0, 50) }, { text: "Написать в WhatsApp", url: wa }]] } });
   return r && r.ok ? r.result.message_id : null;
 }
 
@@ -365,15 +373,79 @@ async function handleLead(request, env, ctx, origin) {
   return json({ ok: true, submission_id: p.submission_id, status: r.status, crm: r.status === "sent" }, 200, origin);
 }
 
-async function setupTelegram(env) {
-  if (env.TELEGRAM_CHAT_ID) return new Response("Уже настроено.", { status: 200 });
-  const r = await tg(env, "getUpdates", { allowed_updates: ["message", "my_chat_member"] });
-  const chats = {};
-  for (const u of (r && r.result) || []) {
-    const c = (u.message && u.message.chat) || (u.my_chat_member && u.my_chat_member.chat);
-    if (c) chats[c.id] = { id: c.id, type: c.type, title: c.title || "(личный чат)" };
+async function tgSecret(env) { // секрет вебхука выводится из токена бота — отдельный ключ не нужен
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("equipcn-tg:" + (env.TELEGRAM_BOT_TOKEN || "")));
+  return [...new Uint8Array(h)].slice(0, 24).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function setupTelegram(env, url) {
+  const D = await db(env);
+  const out = { webhook: null, chats: [], chat_id_set: !!env.TELEGRAM_CHAT_ID };
+  if (D) out.chats = ((await D.prepare("SELECT v FROM kv WHERE k LIKE 'chat:%'").all()).results || []).map(r => JSON.parse(r.v));
+  const wh = await tg(env, "setWebhook", { url: url.origin + "/tg", secret_token: await tgSecret(env), allowed_updates: ["message", "my_chat_member", "callback_query"] });
+  out.webhook = wh ? (wh.ok ? "ok" : wh.description) : "no_token";
+  return new Response(JSON.stringify(out, null, 1), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+}
+function personOf(env, from) {
+  try { const m = JSON.parse(env.TG_PEOPLE || "{}"); const k = [from.username && "@" + from.username, String(from.id)].find(x => x && m[x] !== undefined); return k ? Number(m[k]) : null; } catch (e) { return null; }
+}
+async function crmStatus(env, deal_id, stage, person) {
+  if (!env.LEADS_WEBHOOK_SECRET || !deal_id || person === null) return null;
+  try {
+    const r = await fetch((env.CRM_URL || CRM_URL_DEFAULT) + "/status", { method: "POST",
+      headers: { "Content-Type": "application/json", "X-Webhook-Secret": env.LEADS_WEBHOOK_SECRET }, body: JSON.stringify({ deal_id, stage, person }) });
+    return r.status;
+  } catch (e) { return 0; }
+}
+async function handleTg(request, env) {
+  if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== await tgSecret(env)) return new Response("forbidden", { status: 403 });
+  const u = await request.json().catch(() => ({}));
+  const D = await db(env);
+  const chat = (u.message && u.message.chat) || (u.my_chat_member && u.my_chat_member.chat);
+  if (chat && D && chat.type !== "private") {
+    await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind("chat:" + chat.id, JSON.stringify({ id: chat.id, title: chat.title || "" })).run();
   }
-  return new Response(JSON.stringify(Object.values(chats), null, 1), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+  const cq = u.callback_query;
+  if (cq && D && String(cq.data || "").startsWith("take:")) {
+    if (env.TELEGRAM_CHAT_ID && String(cq.message && cq.message.chat.id) !== String(env.TELEGRAM_CHAT_ID)) { await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Нет доступа" }); return new Response("ok"); }
+    const id = cq.data.slice(5);
+    const who = [cq.from.first_name, cq.from.last_name].filter(Boolean).join(" ") || cq.from.username || "менеджер";
+    const upd = await D.prepare("UPDATE leads SET taken_by=?, taken_at=? WHERE id=? AND taken_by IS NULL").bind(who, Date.now(), id).run();
+    const row = await D.prepare("SELECT taken_by, created_at, deal_id FROM leads WHERE id=?").bind(id).first();
+    if (!upd.meta.changes) { await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: row ? "Уже взял: " + row.taken_by : "Заявка не найдена" }); return new Response("ok"); }
+    const mins = Math.max(1, Math.round((Date.now() - row.created_at) / 60000));
+    const kb = (cq.message.reply_markup && cq.message.reply_markup.inline_keyboard || [[]])[0].filter(b => b.url);
+    await tg(env, "editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [kb] } });
+    await tg(env, "sendMessage", { chat_id: cq.message.chat.id, reply_to_message_id: cq.message.message_id, text: `👤 ${who} взял(а) в работу · через ${mins} мин` });
+    await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Заявка ваша" });
+    const person = personOf(env, cq.from);
+    if (person !== null && row.deal_id) { const st = await crmStatus(env, row.deal_id, "new", person); log("crm_assign", { id, code: st }); }
+    log("lead_taken", { id, mins });
+  }
+  return new Response("ok");
+}
+async function reminders(env) {
+  const D = await db(env); if (!D || !env.TELEGRAM_CHAT_ID || !env.TELEGRAM_BOT_TOKEN) return;
+  const now = Date.now();
+  const rows = (await D.prepare("SELECT id, created_at, remind, tg_msg FROM leads WHERE taken_by IS NULL AND tg_msg IS NOT NULL AND remind < 2 AND created_at > ?").bind(now - 86400000).all()).results || [];
+  for (const r of rows) {
+    const age = (now - r.created_at) / 60000;
+    if ((r.remind === 0 && age >= 15) || (r.remind === 1 && age >= 60)) {
+      await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, reply_to_message_id: r.tg_msg,
+        text: r.remind === 0 ? "⏰ Заявку никто не взял уже 15 минут! Нажмите «Взял в работу» и позвоните клиенту." : "🚨 Заявка без ответа больше часа. Клиент остывает — свяжитесь срочно." });
+      await D.prepare("UPDATE leads SET remind=? WHERE id=?").bind(r.remind + 1, r.id).run();
+    }
+  }
+  // утренняя сводка в 10:00 по Алматы (UTC+5)
+  const al = new Date(now + 5 * 3600000), day = al.toISOString().slice(0, 10);
+  if (al.getUTCHours() === 10 && al.getUTCMinutes() < 10) {
+    const done = await D.prepare("SELECT v FROM kv WHERE k='summary'").first();
+    if (!done || done.v !== day) {
+      await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('summary',?)").bind(day).run();
+      const y = (await D.prepare("SELECT COUNT(*) n, SUM(taken_by IS NULL) open, SUM(status='sent') crm FROM leads WHERE created_at > ?").bind(now - 86400000).first()) || {};
+      const old = (await D.prepare("SELECT COUNT(*) n FROM leads WHERE taken_by IS NULL AND created_at > ? AND created_at <= ?").bind(now - 7 * 86400000, now - 86400000).first()) || {};
+      await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text: `☀️ Сводка за сутки\nНовых заявок: ${y.n || 0}\nНе взяты в работу: ${y.open || 0}\nЗаписаны в CRM: ${y.crm || 0}` + (old.n ? `\nСтарше суток без ответственного: ${old.n}` : "") });
+    }
+  }
 }
 
 export default {
@@ -382,13 +454,14 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const okOrigin = ALLOWED.test(origin) ? origin : "https://equipcngroup.com";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(okOrigin) });
-    if (request.method === "GET" && url.pathname === "/setup/telegram") return setupTelegram(env);
+    if (request.method === "GET" && url.pathname === "/setup/telegram") return setupTelegram(env, url);
+    if (request.method === "POST" && url.pathname === "/tg") return handleTg(request, env);
     if (request.method !== "POST") return json({ ok: true, service: "equipcn-assistant" }, 200, okOrigin);
     if (!ALLOWED.test(origin)) return json({ error: "forbidden" }, 403, okOrigin);
     if (url.pathname === "/lead") return handleLead(request, env, ctx, origin);
     return handleChat(request, env, ctx, origin);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(retryDue(env));
+    ctx.waitUntil(retryDue(env).then(() => reminders(env)));
   },
 };
