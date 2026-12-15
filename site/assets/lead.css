@@ -2,7 +2,7 @@
 .lf{display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--edge,#dbe4f1);border-radius:20px;padding:20px;box-shadow:0 18px 40px -24px rgba(11,61,145,.35);text-align:left}
 .lf-t{font:800 1.15rem/1.25 var(--display,system-ui);color:var(--text,#0f1d33)}
 .lf label{display:flex;flex-direction:column;gap:6px;font-size:.88rem;font-weight:600;color:var(--text,#0f1d33)}
-.lf textarea,.lf input[type=tel]{font:inherit;font-weight:400;font-size:16px;border:1px solid var(--edge,#dbe4f1);border-radius:12px;padding:12px 14px;background:#f8fbff;color:var(--text,#0f1d33);width:100%;resize:vertical}
+.lf textarea,.lf input[type=tel],.lf input[type=text],.lf input:not([type]){font:inherit;font-weight:400;font-size:16px;border:1px solid var(--edge,#dbe4f1);border-radius:12px;padding:12px 14px;background:#f8fbff;color:var(--text,#0f1d33);width:100%;resize:vertical}
 .lf textarea:focus,.lf input:focus{outline:2px solid var(--accent,#2F80ED);outline-offset:1px;background:#fff}
 .lf .lf-file{flex-direction:row;align-items:center;cursor:pointer;font-weight:500;color:var(--logo,#1F5FC9);border:1px dashed #b9cbe6;border-radius:12px;padding:10px 14px;background:#f8fbff}
 .lf .lf-file input{position:absolute;width:1px;height:1px;opacity:0}
