@@ -35,6 +35,11 @@ jobs:
         run: python scraper/scrape.py
         timeout-minutes: 25
         continue-on-error: true
+      - name: Полный список товаров Сату для ИИ-помощника менеджеров
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python scraper/satu_index.py
+        timeout-minutes: 15
+        continue-on-error: true
       - name: Собрать сайт
         run: python scraper/build.py
       - name: Сохранить собранные данные и фото в репозиторий
