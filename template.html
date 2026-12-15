@@ -198,6 +198,9 @@ dialog#pd>.x{position:sticky;float:right;top:14px;margin:14px 14px -54px 0;width
 
 .prow{display:grid!important;grid-auto-flow:column;grid-template-columns:none!important;grid-auto-columns:calc((100% - 32px)/3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 10px;scroll-behavior:smooth}
 .prow::-webkit-scrollbar{display:none}.prow>*{scroll-snap-align:start}
+.pwrap{position:relative}.parr{position:absolute;top:38%;transform:translateY(-50%);z-index:3;width:48px;height:48px;border-radius:50%;border:1px solid var(--edge,#dbe3f0);background:#fff;color:#0b1f44;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 8px 24px rgba(8,24,51,.18);display:grid;place-items:center;transition:opacity .2s,transform .2s}
+.parr:hover{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.parr.l{left:8px}.parr.r{right:8px}.parr[hidden]{display:none}
+@media(max-width:960px){.parr{width:40px;height:40px;font-size:18px}.parr.l{left:2px}.parr.r{right:2px}}
 .prow .more-card{display:flex;align-items:center;justify-content:center;border-radius:18px;font-size:1rem;min-height:100%}
 @media(max-width:960px){.prow{grid-auto-columns:calc((100% - 16px)/2)}}
 @media(max-width:560px){
@@ -500,11 +503,23 @@ const card=p=>`<button type="button" class="prod" data-id="${p.id}"><div class="
 
 document.querySelectorAll('[data-cnt]').forEach(el=>{const k=el.dataset.cnt,n=k==='all'?PRODUCTS.length:(COUNTS[k]||0);el.textContent=el.dataset.fmt==='pos'?n+' '+plural(n):n;});
 
+// стрелки «назад / вперёд» у каруселей каталога
+(function(){
+ function step(r){const c=r.firstElementChild;return c?c.getBoundingClientRect().width+16:r.clientWidth*.8;}
+ function upd(r){const w=r.__w;if(!w)return;w.l.hidden=r.scrollLeft<=4;w.r.hidden=r.scrollLeft+r.clientWidth>=r.scrollWidth-4;}
+ function arm(){document.querySelectorAll('.prow').forEach(r=>{
+  if(r.__w)return;const wrap=document.createElement('div');wrap.className='pwrap';r.parentNode.insertBefore(wrap,r);wrap.appendChild(r);
+  const mk=(c,t,d)=>{const b=document.createElement('button');b.type='button';b.className='parr '+c;b.setAttribute('aria-label',t);b.textContent=d<0?'‹':'›';
+   b.onclick=()=>{r.__t=Date.now();r.scrollBy({left:d*step(r),behavior:'smooth'});};wrap.appendChild(b);return b;};
+  r.__w={l:mk('l','Назад',-1),r:mk('r','Вперёд',1)};r.addEventListener('scroll',()=>upd(r),{passive:true});upd(r);});}
+ arm();new MutationObserver(arm).observe(document.body,{childList:true,subtree:true});addEventListener('resize',()=>document.querySelectorAll('.prow').forEach(upd));
+})();
+
 // карусели в каталоге: сами прокручиваются слева направо, останавливаются при наведении/касании
 (function(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const touched=new WeakMap();document.addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('.prow');if(r)touched.set(r,Date.now());},{passive:true});
  setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.prow').forEach(r=>{
-  if(r.matches(':hover')||r.contains(document.activeElement)||Date.now()-(touched.get(r)||0)<8000)return;
+  if(r.matches(':hover')||r.contains(document.activeElement)||Date.now()-(touched.get(r)||0)<8000||Date.now()-(r.__t||0)<10000)return;
   const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;
   const c=r.firstElementChild;if(!c)return;const step=c.getBoundingClientRect().width+16;
   if(r.scrollLeft+r.clientWidth>=r.scrollWidth-4)r.scrollTo({left:0,behavior:'smooth'});else r.scrollBy({left:step,behavior:'smooth'});});},3000);
@@ -518,5 +533,5 @@ document.querySelectorAll('[data-cnt]').forEach(el=>{const k=el.dataset.cnt,n=k=
   im.onload=()=>bx.classList.add('hasp');bx.appendChild(im);});
 })();
 </script><div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="https://wa.me/77787586354" target="_blank" rel="noopener">WhatsApp</a></div>
-<script defer src="/assets/eq-track.js?v=1" data-clicks="off"></script><script defer src="/assets/lead.js?v=5"></script><script defer src="/assets/assistant.js?v=2"></script>
+<script defer src="/assets/eq-track.js?v=1" data-clicks="off"></script><script defer src="/assets/lead.js?v=6"></script><script defer src="/assets/assistant.js?v=2"></script>
 </body></html>
