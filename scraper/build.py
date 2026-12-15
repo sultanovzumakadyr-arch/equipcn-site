@@ -131,6 +131,8 @@ def tracking_html():
     conv = {k: f"{ads}/{v}" for k, v in (t.get("conversions") or {}).items() if v and ads}
     ym = "".join(ch for ch in str(t.get("ym_id", "")) if ch.isdigit())
     eq = {"endpoint": t.get("lead_endpoint", "").strip(), "conv": conv, "gtm": bool(gtm), "wa": "77787586354"}
+    if t.get("ai_endpoint", "").strip():
+        eq["ai"] = t["ai_endpoint"].strip()
     if ym:
         eq["ym"] = int(ym)
     out = "<script>window.EQ_CFG=" + json.dumps(eq, ensure_ascii=False) + ";</script>"

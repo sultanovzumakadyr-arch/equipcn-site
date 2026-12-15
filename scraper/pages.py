@@ -103,8 +103,34 @@ def page(title, desc, canonical, body, head_extra="", image=None):
 <footer><div class="wrap">© 2020–2026 EQUIP CN GROUP · Подбор и поставка промышленного оборудования из Китая · Алматы, ул. Жандосова, 4В · <a href="tel:+77787586354">{PHONE}</a> · WhatsApp <a href="https://wa.me/77787586354">+7 778 758-63-54</a> · <a href="mailto:sales@equipcngroup.com">sales@equipcngroup.com</a> · Доставка по Казахстану и СНГ
 <div class="dirs">{{DIRS}}</div><div class="dirs">{{LANDS}}</div><div class="dirs">{{SEO_LINKS}}</div><div class="dirs">{{SUB_LINKS}}</div><p><a href="/about">О компании</a> · <a href="/voprosy">Вопросы и ответы</a> · <a href="/privacy">Политика обработки данных</a></p></div></footer>
 <div class="mbar"><a class="m1" href="#lead">Получить расчёт</a><a class="m2" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
-<script defer src="/assets/eq-track.js?v=1" data-clicks="off"></script><script defer src="/assets/lead.js?v=5"></script>
+<script defer src="/assets/eq-track.js?v=1" data-clicks="off"></script><script defer src="/assets/lead.js?v=5"></script><script defer src="/assets/assistant.js?v=1"></script>
 </body></html>"""
+
+
+def assistant_kb(products, gname, sp):
+    """База знаний для ИИ-ассистента на сайте (Cloudflare Worker читает /assistant-kb.txt)."""
+    strip = lambda t: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", t)).strip()
+    out = ["# EQUIP CN GROUP — справка для ассистента", "",
+           sp.org_ld()["description"],
+           f"Контакты: {sp.ADDR}; телефон и WhatsApp {sp.PHONE}; почта {sp.EMAIL}; сайт {sp.SITE}; Instagram @equipcngroup. Работаем Пн–Пт 10:00–18:00. С 2020 года. Рейтинг 5,0 в 2ГИС.",
+           "Условия: договор с ТОО, НДС к зачёту, ЭСФ; видео-проверка оборудования на заводе до оплаты; доставка обычно 30–45 дней по Казахстану; монтаж, запуск и запчасти по договорённости; КП от 3 проверенных заводов за 48 часов. Цены в каталоге «от» — за базовую комплектацию без доставки; точная цена с доставкой — в коммерческом предложении. Поставляем любое оборудование из Китая, даже если его нет в каталоге.",
+           "", "## Отдельные сайты направлений"]
+    out += [f"- {n}: https://{s}.equipcngroup.com/" for s, n in sp.SUBDOMAINS]
+    out += ["", "## Страницы направлений"]
+    out += [f"- {x['h1']}: {sp.SITE}/{x['slug']}" for x in sp.PAGES]
+    out += ["", "## Частые вопросы"]
+    seen = set()
+    for q, a in [(q, a) for _, q, a in sp.QA] + [qa for x in sp.PAGES for qa in x["faq"]]:
+        if q in seen:
+            continue
+        seen.add(q)
+        out.append(f"В: {q}\nО: {strip(a)}")
+    out += ["", f"## Каталог (название | цена от | раздел | ссылка — добавляй к {sp.SITE})"]
+    for p in products:
+        price = price_parts(p.get("price"))[1] if str(p.get("price") or "").strip() else "цена по запросу"
+        nm = re.split(r"\s+[|—]\s+", p["name"])[0][:90]
+        out.append(f"- {nm} | {price} | {gname.get(p.get('cat'), '')} | /p/{p['id']}")
+    return "\n".join(out) + "\n"
 
 
 NOT_FOUND = ('<div class="nf"><div><b>Не нашли нужное оборудование?</b><p>Отправьте нам фото или техническое задание — '
@@ -222,6 +248,7 @@ def build(products, groups, out_dir, tracking="", logo=None):
     urls += seo_pages.build_all(products, gname, out_dir, sys.modules[__name__], tracking, dirs, lands)
     counts = {k: len(v) for k, v in by_cat.items()}
     (out_dir / "llms.txt").write_text(seo_pages.llms_txt(groups, counts), "utf8")
+    (out_dir / "assistant-kb.txt").write_text(assistant_kb(products, gname, seo_pages), "utf8")
     (out_dir / "privacy.html").write_text(page("Политика обработки данных | EQUIP CN GROUP", "Как EQUIP CN GROUP обрабатывает данные из заявок.",
                                                f"{SITE}/privacy", PRIVACY, tracking).replace("{DIRS}", dirs).replace("{LANDS}", lands), "utf8")
     import seo_pages
