@@ -339,6 +339,16 @@ a.cd:hover{border-color:var(--accent)}.cd.dark{background:var(--navy);border-col
  .dorb .och small{display:block;color:var(--muted);font-weight:500;font-size:.78rem;margin-top:2px}
  .dorb .och:hover{border-color:var(--accent);background:#f3f8ff;box-shadow:0 16px 32px -14px rgba(47,128,237,.6);z-index:4}
 }
+
+@media(min-width:1200px){.dorb .och{font-size:.92rem}.dorb .och small{font-size:.82rem}}
+@media(min-width:1600px){
+ .dorb{height:820px!important;margin:10px -220px 0!important}
+ .dorb .och{font-size:1.05rem;max-width:230px;padding:11px 16px 11px 13px;border-radius:16px;gap:11px}
+ .dorb .och small{font-size:.88rem;margin-top:3px}
+ .dorb .och i{flex-basis:10px;width:10px;height:10px}
+ .dorb .core{width:240px!important;height:240px!important}
+ .dorb .core b{font-size:3.8rem!important}.dorb .core span{font-size:1.1rem!important}.dorb .core a{font-size:.95rem!important;padding:8px 16px!important}
+}
 </style><script>window.EQ_CFG={"endpoint": "https://formsubmit.co/ajax/zhuma675@gmail.com", "conv": {}, "gtm": true, "wa": "77787586354", "ai": "https://equipcn-assistant.sultanovzumakadyr.workers.dev/"};</script></head><body><!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NK97GKV7" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->
 <header><div class="wrap">
   <a class="logo" href="#top"><svg class="" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><g fill="var(--logo)" transform="rotate(22.5 24 24)"><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(0 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(45 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(90 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(135 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(180 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(225 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(270 24 24)"/><rect x="19.5" y="3" width="9" height="9" rx="2" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="16.5"/></g><circle cx="24" cy="24" r="9.6" fill="#fff"/><path d="M19.6 24.6l3.4 3.4 6.6-7.6" fill="none" stroke="var(--logo)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="wm">EQUIP CN GROUP</b></a>
@@ -633,7 +643,7 @@ var inner=6,chips=tiles.map(function(t,i){var b=document.createElement('button')
  var h=t.querySelector('h3'),n=t.querySelector('.n');b.innerHTML='<i></i><span>'+(h?h.textContent.trim():'')+'<small>'+(n?n.textContent.trim():'')+'</small></span>';box.appendChild(b);
  var ring=i<inner?0:1,k=ring?i-inner:i,cnt=ring?tiles.length-inner:inner;return {el:b,ring:ring,a0:(k/cnt)*Math.PI*2+(ring?0.12:0.5)};});
 var svg=box.querySelector('svg.rings'),W,H,R;
-function geom(){W=box.clientWidth;H=box.clientHeight;var rxo=Math.min(W/2-90,540);R=[{rx:Math.min(260,rxo*0.5),ry:195},{rx:rxo,ry:H/2-40}];
+function geom(){W=box.clientWidth;H=box.clientHeight;var big=W>1500,rxo=Math.min(W/2-(big?120:90),big?700:540);R=big?[{rx:300,ry:225},{rx:rxo,ry:H/2-48}]:[{rx:Math.min(260,rxo*0.5),ry:195},{rx:rxo,ry:H/2-40}];
  var dots='';R.forEach(function(r,i){var d='M '+(W/2-r.rx)+' '+H/2+' a '+r.rx+' '+r.ry+' 0 1 0 '+(2*r.rx)+' 0 a '+r.rx+' '+r.ry+' 0 1 0 '+(-2*r.rx)+' 0';
   dots+='<path id="dr'+i+'" d="'+d+'" fill="none" stroke="rgba(31,95,201,'+(i?'.22':'.16')+')" stroke-width="1.5" stroke-dasharray="'+(i?'6 8':'2 7')+'"/>';
   for(var j=0;j<3;j++)dots+='<circle r="'+(i?4:3)+'" fill="#2F80ED" opacity=".85"><animateMotion dur="'+(i?38:26)+'s" begin="-'+(j*(i?12.6:8.6))+'s" repeatCount="indefinite" '+(i?'':'keyPoints="1;0" keyTimes="0;1" calcMode="linear"')+'><mpath href="#dr'+i+'"/></animateMotion></circle>';});
