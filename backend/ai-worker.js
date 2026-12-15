@@ -5,7 +5,8 @@
  *   POST /          — ИИ-чат (виджет /assets/assistant.js). Когда клиент дал телефон, заявка создаётся на сервере.
  *   POST /lead      — заявки с форм equipcngroup.com и поддоменов (общий скрипт /assets/eq-track.js).
  *   GET  /setup/telegram — подключает вебхук бота и показывает группы, где он есть.
- *   POST /tg        — вебхук Telegram: кнопка «Взял в работу» (проверка по секрету, выведенному из токена).
+ *   POST /voice     — голосовое из чата на сайте → текст (Workers AI Whisper) + оригинал в группу заявок.
+ *   POST /tg        — вебхук Telegram; в личке с ботом — ИИ-помощник менеджеров (только участники группы заявок): кнопка «Взял в работу» (проверка по секрету, выведенному из токена).
  *   cron (каждые 5 мин) — повтор временных отказов CRM, напоминания 15/60 мин, сводка в 10:00 (Алматы).
  *
  * Схема: браузер → Worker → CRM (POST /api/leads с X-Webhook-Secret). Секрет есть только здесь.
@@ -19,16 +20,19 @@
  *   TELEGRAM_CHAT_ID      — Text, ID группы для уведомлений
  *   TG_PEOPLE             — (необязательно) Text, JSON {"@username": номер_менеджера_CRM} — кто нажал «Взял», тот ответственный в CRM
  *   DB                    — привязка D1 (база equipcn_leads)
+ *   AI                    — привязка Workers AI (расшифровка голосовых)
  *   MODEL                 — (необязательно) модель, по умолчанию claude-haiku-5-5
  */
 
 const KB_URL = "https://equipcngroup.com/assistant-kb.txt";
+const KB_FULL_URL = "https://equipcngroup.com/assistant-kb-full.txt";
 const CRM_URL_DEFAULT = "https://kamardin-team-guide.kamardin001.chatgpt.site/api/leads";
 const ALLOWED = /^https:\/\/([a-z0-9-]+\.)?equipcngroup\.com$/;
 const MAX_TURNS = 16, MAX_LEN = 1500, MAX_BODY = 64 * 1024, MAX_TRIES = 5;
 const SOURCES = ["google_ads", "chatgpt_ads", "instagram", "subdomain", "ai_chat", "website"];
 
 let kbCache = { text: "", at: 0 };
+let kbFull = { items: [], at: 0 };
 
 const RULES = `Ты — онлайн-консультант компании EQUIP CN GROUP (Алматы) на сайте equipcngroup.com. Компания подбирает и поставляет оборудование из Китая в Казахстан и СНГ.
 
@@ -376,6 +380,131 @@ async function handleLead(request, env, ctx, origin) {
   return json({ ok: true, submission_id: p.submission_id, status: r.status, crm: r.status === "sent" }, 200, origin);
 }
 
+
+/* ------------------------------------------------------------------ голос → текст (Workers AI Whisper, привязка AI) */
+function b64(bytes) { let s = ""; const c = 0x8000; for (let i = 0; i < bytes.length; i += c) s += String.fromCharCode.apply(null, bytes.subarray(i, i + c)); return btoa(s); }
+async function transcribe(env, bytes) {
+  if (!env.AI) throw new Error("no_ai_binding");
+  try {
+    const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: b64(bytes) });
+    if (r && r.text) return String(r.text).trim();
+  } catch (e) { log("stt_turbo_error", { code: String(e && e.message).slice(0, 80) }); }
+  const r2 = await env.AI.run("@cf/openai/whisper", { audio: [...bytes] });
+  return String((r2 && r2.text) || "").trim();
+}
+
+async function handleVoice(request, env, origin) {
+  if (!(await rateOk(env, request, "voice", 15, 600))) return json({ error: "rate" }, 429, origin);
+  const len = Number(request.headers.get("Content-Length") || 0);
+  if (len > 3 * 1024 * 1024) return json({ error: "too_large" }, 413, origin);
+  const buf = new Uint8Array(await request.arrayBuffer());
+  if (!buf.length || buf.length > 3 * 1024 * 1024) return json({ error: "too_large" }, 413, origin);
+  let text = "";
+  try { text = await transcribe(env, buf); } catch (e) { log("stt_error", { code: String(e && e.message).slice(0, 60) }); return json({ error: "stt" }, 200, origin); }
+  const url = new URL(request.url), page = cleanUrl(url.searchParams.get("page") || "");
+  // голосовое сразу в группу заявок: менеджер может послушать оригинал
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && text) {
+    try {
+      const fd = new FormData();
+      const type = request.headers.get("Content-Type") || "audio/webm";
+      const ext = /mp4|m4a|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
+      fd.append("chat_id", String(env.TELEGRAM_CHAT_ID));
+      fd.append("caption", ("🎤 Голосовое в чате на сайте\n«" + text + "»\n" + page).slice(0, 1000));
+      fd.append("document", new Blob([buf], { type }), "voice." + ext);
+      await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, { method: "POST", body: fd });
+    } catch (e) { log("voice_tg_error", {}); }
+  }
+  log("voice_ok", { bytes: buf.length });
+  return json({ text }, 200, origin);
+}
+
+/* ------------------------------------------------------------------ ИИ-помощник менеджеров (личка с ботом) */
+const MANAGER_RULES = `Ты — ИИ-помощник менеджеров по продажам EQUIP CN GROUP (Алматы): поставка оборудования из Китая в Казахстан и СНГ. С тобой пишет сотрудник компании, а не клиент.
+
+Что ты делаешь:
+- Отвечаешь на вопросы по каталогу (сайт equipcngroup.com и магазин на Сату): модели, цены «от», характеристики, ссылки. Давай ссылки на сайт и, если есть, на Сату.
+- Готовишь готовые тексты для клиента: ответ в WhatsApp, письмо, коммерческое предложение, сравнение 2–3 вариантов, ответы на возражения. Пиши так, чтобы менеджер мог сразу скопировать.
+- Подсказываешь, какие вопросы задать клиенту, чтобы подобрать оборудование (производительность, сырьё, помещение, электричество 380 В, город, бюджет, сроки).
+- Отвечаешь по заявкам из списка «Последние заявки», если спрашивают.
+
+Правила: не придумывай цены, сроки, характеристики и наличие, которых нет в данных. Цены в каталоге — «от», за базовую комплектацию без доставки; если точной цены нет — так и скажи и предложи запросить у завода. Пиши по-русски (или на языке вопроса), кратко и по делу, без Markdown-заголовков и таблиц, списки — дефисами.`;
+
+async function getKbFull() {
+  if (kbFull.items.length && Date.now() - kbFull.at < 3600_000) return kbFull.items;
+  try {
+    const r = await fetch(KB_FULL_URL, { cf: { cacheTtl: 3600 } });
+    if (r.ok) kbFull = { items: (await r.text()).split("\n## ").slice(1).map(t => ({ t: "## " + t, l: t.toLowerCase() })), at: Date.now() };
+  } catch (e) {}
+  return kbFull.items;
+}
+function searchKb(items, q, n) {
+  const words = [...new Set(String(q).toLowerCase().replace(/[^a-zа-яё0-9 ]/gi, " ").split(/\s+/).filter(w => w.length >= 3).map(w => w.slice(0, Math.max(4, w.length - 2))))];
+  if (!words.length) return [];
+  return items.map(it => ({ it, sc: words.reduce((a, w) => a + (it.l.includes(w) ? (it.l.slice(0, 160).includes(w) ? 3 : 1) : 0), 0) }))
+    .filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, n).map(x => x.it.t);
+}
+async function isTeam(env, userId) {
+  const D = await db(env), k = "member:" + userId;
+  const c = D && await D.prepare("SELECT v FROM kv WHERE k=?").bind(k).first();
+  if (c) { const o = JSON.parse(c.v); if (Date.now() - o.t < 600_000) return o.ok; }
+  const r = await tg(env, "getChatMember", { chat_id: env.TELEGRAM_CHAT_ID, user_id: userId });
+  const ok = !!(r && r.ok && ["creator", "administrator", "member"].includes(r.result.status));
+  if (D) await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind(k, JSON.stringify({ ok, t: Date.now() })).run();
+  return ok;
+}
+async function recentLeads(env) {
+  const D = await db(env); if (!D) return "";
+  const rows = (await D.prepare("SELECT created_at, status, taken_by, payload FROM leads ORDER BY created_at DESC LIMIT 15").all()).results || [];
+  return rows.map(r => { const p = JSON.parse(r.payload || "{}");
+    return `- ${new Date(r.created_at + 5 * 3600000).toISOString().slice(0, 16).replace("T", " ")} · ${p.name || "без имени"} · ${p.phone || ""} · ${p.need || ""} · ${SRC_RU[p.source] || p.source || ""} · ${r.status === "sent" ? "в CRM" : r.status}${r.taken_by ? " · взял " + r.taken_by : ""}`; }).join("\n");
+}
+async function tgSendLong(env, chat_id, text) {
+  for (let i = 0; i < text.length; i += 3900) await tg(env, "sendMessage", { chat_id, text: text.slice(i, i + 3900), disable_web_page_preview: true });
+}
+async function managerChat(env, msg) {
+  const chatId = msg.chat.id, from = msg.from || {};
+  if (!env.TELEGRAM_CHAT_ID || !(await isTeam(env, from.id))) {
+    await tg(env, "sendMessage", { chat_id: chatId, text: "Этот помощник доступен только сотрудникам EQUIP CN GROUP (участникам группы заявок)." });
+    return;
+  }
+  let text = str(msg.text || msg.caption, 4000);
+  if (text === "/start") { await tg(env, "sendMessage", { chat_id: chatId, text: "Здравствуйте! Я ИИ-помощник менеджеров EQUIP CN GROUP. Спрашивайте про оборудование, цены и характеристики из каталога (сайт + Сату), просите подготовить ответ клиенту или КП. Можно голосовым. /new — начать новый разговор." }); return; }
+  const D = await db(env), hk = "mgr:" + from.id;
+  if (text === "/new") { if (D) await D.prepare("DELETE FROM kv WHERE k=?").bind(hk).run(); await tg(env, "sendMessage", { chat_id: chatId, text: "Начали новый разговор." }); return; }
+  const voice = msg.voice || msg.audio;
+  if (!text && voice) {
+    try {
+      const f = await tg(env, "getFile", { file_id: voice.file_id });
+      const r = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${f.result.file_path}`);
+      text = await transcribe(env, new Uint8Array(await r.arrayBuffer()));
+      await tg(env, "sendMessage", { chat_id: chatId, text: "🎤 " + (text || "не удалось разобрать голосовое") });
+    } catch (e) { await tg(env, "sendMessage", { chat_id: chatId, text: "Не получилось расшифровать голосовое, напишите текстом." }); return; }
+  }
+  if (!text) return;
+  await tg(env, "sendChatAction", { chat_id: chatId, action: "typing" });
+  let hist = [];
+  try { const h = D && await D.prepare("SELECT v FROM kv WHERE k=?").bind(hk).first(); hist = h ? JSON.parse(h.v) : []; } catch (e) {}
+  hist.push({ role: "user", content: text }); hist = hist.slice(-12);
+  while (hist.length && hist[0].role !== "user") hist.shift();
+  const [kb, items, leads] = await Promise.all([getKB(), getKbFull(), recentLeads(env)]);
+  const found = searchKb(items, hist.filter(m => m.role === "user").slice(-3).map(m => m.content).join(" "), 20);
+  const system = [{ type: "text", text: MANAGER_RULES }, { type: "text", text: kb, cache_control: { type: "ephemeral" } },
+    { type: "text", text: (found.length ? "Подробные карточки товаров по запросу (описание, характеристики, Сату):\n" + found.join("\n\n") : "") + "\n\nПоследние заявки (время Алматы):\n" + (leads || "нет") }];
+  let answer = "";
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+      headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: env.MANAGER_MODEL || env.MODEL || "claude-haiku-5-5", max_tokens: 1500, system, messages: hist }) });
+    const d = await r.json();
+    answer = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("\n").trim();
+    if (!r.ok) throw new Error(d.error && d.error.type || r.status);
+  } catch (e) { log("mgr_ai_error", { code: String(e && e.message).slice(0, 60) }); answer = "ИИ временно недоступен, попробуйте через минуту."; }
+  hist.push({ role: "assistant", content: answer.slice(0, 4000) });
+  if (D) await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind(hk, JSON.stringify(hist.slice(-12))).run();
+  await tgSendLong(env, chatId, answer || "Нет ответа.");
+  log("mgr_answer", {});
+}
+
 async function tgSecret(env) { // секрет вебхука выводится из токена бота — отдельный ключ не нужен
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("equipcn-tg:" + (env.TELEGRAM_BOT_TOKEN || "")));
   return [...new Uint8Array(h)].slice(0, 24).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -388,8 +517,14 @@ async function setupTelegram(env, url) {
   out.webhook = wh ? (wh.ok ? "ok" : wh.description) : "no_token";
   return new Response(JSON.stringify(out, null, 1), { headers: { "Content-Type": "application/json; charset=utf-8" } });
 }
-function personOf(env, from) {
-  try { const m = JSON.parse(env.TG_PEOPLE || "{}"); const k = [from.username && "@" + from.username, String(from.id)].find(x => x && m[x] !== undefined); return k ? Number(m[k]) : null; } catch (e) { return null; }
+function personOf(env, from) { // TG_PEOPLE: {"@логин": номер, "123456": номер, "name:имя": номер}
+  try {
+    const m = JSON.parse(env.TG_PEOPLE || "{}");
+    const fn = String(from.first_name || "").toLowerCase();
+    const k = [from.username && "@" + String(from.username).toLowerCase(), String(from.id)].find(x => x && m[x] !== undefined)
+      || Object.keys(m).find(x => x.startsWith("name:") && fn && fn.startsWith(x.slice(5)));
+    return k ? Number(m[k]) : null;
+  } catch (e) { return null; }
 }
 async function crmStatus(env, deal_id, stage, person) {
   if (!env.LEADS_WEBHOOK_SECRET || !deal_id || person === null) return null;
@@ -407,6 +542,7 @@ async function handleTg(request, env) {
   if (chat && D && chat.type !== "private") {
     await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind("chat:" + chat.id, JSON.stringify({ id: chat.id, title: chat.title || "" })).run();
   }
+  if (u.message && u.message.chat && u.message.chat.type === "private") { await managerChat(env, u.message); return new Response("ok"); }
   const cq = u.callback_query;
   if (cq && D && String(cq.data || "").startsWith("take:")) {
     if (env.TELEGRAM_CHAT_ID && String(cq.message && cq.message.chat.id) !== String(env.TELEGRAM_CHAT_ID)) { await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Нет доступа" }); return new Response("ok"); }
@@ -469,6 +605,7 @@ export default {
     if (request.method !== "POST") return json({ ok: true, service: "equipcn-assistant" }, 200, okOrigin);
     if (!ALLOWED.test(origin)) return json({ error: "forbidden" }, 403, okOrigin);
     if (url.pathname === "/lead") return handleLead(request, env, ctx, origin);
+    if (url.pathname === "/voice") return handleVoice(request, env, origin);
     return handleChat(request, env, ctx, origin);
   },
   async scheduled(event, env, ctx) {
