@@ -255,6 +255,41 @@ def write_legacy_product_redirects(site_dir):
         (site_dir / old_file).write_text(html, encoding="utf-8")
 
 
+def attach_models(products, site):
+    """Optional manufacturer models: site/models/<product-id>.glb or .gltf.
+    Keep assets in the repository so catalogue refreshes do not erase links.
+    """
+    folder = site / "models"
+    if not folder.is_dir():
+        return
+    for product in products:
+        key = str(product["id"])
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+            continue
+        for ext in (".glb", ".gltf"):
+            file = folder / (key + ext)
+            if not file.is_file():
+                continue
+            try:
+                if ext == ".glb":
+                    with file.open("rb") as stream:
+                        header = stream.read(12)
+                    if (header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2
+                            or int.from_bytes(header[8:12], "little") != file.stat().st_size
+                            or file.stat().st_size < 24):
+                        continue
+                else:
+                    doc = json.loads(file.read_text("utf8"))
+                    if not isinstance(doc, dict) or not isinstance(doc.get("asset"), dict):
+                        continue
+                    if doc["asset"].get("version") != "2.0" or not doc.get("meshes"):
+                        continue
+            except (ValueError, OSError):
+                continue
+            product["model3dUrl"] = "/models/" + file.name
+            break
+
+
 def main():
     curated = {}
     for line in (ROOT / "data" / "curated.txt").read_text("utf8").strip().splitlines():
@@ -303,9 +338,13 @@ def main():
                                  "price": str(e.get("price", "")), "images": e.get("images", []),
                                  "desc": e.get("desc", ""), "specs": e.get("specs", [])})
     products.sort(key=lambda p: (p["price"] == "", p["cat"]))
+    attach_models(products, ROOT / "site")
     to_webp(products)
     tpl = (ROOT / "template.html").read_text("utf8")
     # на главной — короткие описания (страница легче, быстрее на телефоне); полное описание — на странице товара /p/<код>
+    if (ROOT / "site" / "assets" / "factory.mp4").is_file():
+        tpl = tpl.replace('alt="" fetchpriority="high"></div>',
+            'alt="" fetchpriority="high"><video muted playsinline loop preload="none" data-src="/assets/factory.mp4"></video></div>', 1)
     def short(p):
         d = p.get("desc") or ""
         if len(d) > 360:
