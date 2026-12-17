@@ -57,7 +57,80 @@ footer{border-top:1px solid var(--edge);margin-top:40px;padding:26px 0;color:var
 .rv2 .st{color:#E8A317;letter-spacing:2px}.rv2 p{margin:6px 0}.rv2 small{color:var(--muted)}
 @media(max-width:600px){.chk{grid-template-columns:1fr}}
 @media(max-width:820px){.prod{grid-template-columns:1fr}.cta .btn{flex:1}.lead-box{grid-template-columns:1fr}.hide-m{display:none}}
+:root{--bg:#060f1c;--bg2:#0c192a;--navy:#e8f1ff;--accent:#1257fa;--light:#87b9ff;--logo:#83b7ff;--text:#f5f8ff;--muted:#b5c5da;--glass:#101e30;--edge:#253951;color-scheme:dark}
+body{background:var(--bg)}body>header{background:#040c17ed;backdrop-filter:blur(16px);border-bottom:1px solid #ffffff18}
+body .btn,.eq-open3d,.eq-3d button{border-radius:9px;font-weight:650;box-shadow:none}
+body .btn-line,body .btn.tel{background:#13233a;color:#fff;border-color:#37506c}
+body .btn-main,body .btn.wa,.eq-open3d,.eq-3d button{background:#104ffe;color:#fff}
+.eq-open3d,.eq-3d button{cursor:pointer;border:0;font:600 16px/1.4 var(--body);padding:13px 20px}
+.eq-open3d{display:block;width:calc(100% - 24px);margin:12px}
+dialog.eq-3d{width:min(98vw,1280px);max-height:96dvh;background:#071425;color:white;border:1px solid #324961;border-radius:18px;padding:16px;margin:auto}
+.eq-3d::backdrop,#eq-request::backdrop{background:#010612cf;backdrop-filter:blur(6px)}
+.eq-3d header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;padding-bottom:10px}
+.eq-3d header button{font-size:24px;padding:4px 14px}
+.eq-3d model-viewer{display:block;width:100%;height:65vh;height:65dvh;background:radial-gradient(#42576d,#111e30);border-radius:12px}
+.eq-3d [role=status]{padding:12px 0;color:#c6d6eb}.eq-3d footer{margin:0;padding:12px 0 0}
+.eq-3d footer[hidden]{display:none}
+body [data-leadform],body .lf{color-scheme:light;--text:#101c2c;--navy:#103f80;--muted:#4c607b;--edge:#cdd9e9;--glass:white;--bg:#f3f7ff;--bg2:#edf4fe;color:#101c2c}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}}
+body .gal,body .card,body .it,body .dirs a,body .nf,body .ben div,body .faq details,body .steps div,body .hero2,body .rv2 div,body .mbar{background:#101e30;color:#f5f8ff;border-color:#273d57}
+body .lead2,body .chk,body .lead-box h2{color:#e2ecff}body .price,body .it span{color:#93c1ff}
+body .gal .main,body .it img{object-fit:contain;background:white}
+body .it{transition:transform .22s,border-color .22s}body .it:hover{transform:translateY(-3px);border-color:#4e90ff}
+body .logo{color:white;--logo:#fff}
+body .prod>*{min-width:0}body .wrap{overflow-wrap:anywhere}
+body .grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+body .lead-box [data-leadform]{color:#15213a}
+body .mbar .m1{background:#104fff;color:white}
 """
+
+MODEL_VIEW = r"""<script>
+function equipViewer(host,p){
+  const path=p.model3dUrl||p.modelUrl;
+  if(!host||p.model3dAvailable===false||typeof path!=='string'||!path.trim())return;
+  let src;
+  try{src=new URL(path,document.baseURI)}catch{return}
+  if(!/\.(glb|gltf)$/i.test(src.pathname)||src.username||src.password||
+    (src.protocol!=='https:'&&src.origin!==location.origin))return;
+  const launch=document.createElement('button');
+  launch.type='button';launch.className='eq-open3d';launch.textContent='Смотреть в 3D';
+  host.append(launch);
+  launch.onclick=async()=>{
+    const panel=document.createElement('dialog');
+    panel.className='eq-3d';panel.setAttribute('aria-label','3D-обзор');
+    panel.innerHTML='<header><strong></strong><button type="button" aria-label="Закрыть">×</button></header><div role="status">Загружаем 3D-модель…</div><footer hidden><button type="button">Сбросить ракурс</button></footer>';
+    panel.querySelector('strong').textContent=p.name;
+    const status=panel.querySelector('[role=status]'),controls=panel.querySelector('footer');
+    document.body.append(panel);panel.showModal();
+    let view,ended=false;
+    const fail=()=>{ended=true;view?.remove();controls.hidden=true;status.textContent='Модель недоступна. Закройте окно, чтобы вернуться к фотографиям.'};
+    const timeout=setTimeout(fail,30000);
+    panel.querySelector('header button').onclick=()=>panel.close();
+    panel.onclose=()=>{ended=true;clearTimeout(timeout);panel.remove();launch.focus()};
+    try{
+      if(!customElements.get('model-viewer'))await import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js');
+      if(ended)return;
+      view=document.createElement('model-viewer');
+      view.setAttribute('camera-controls','');view.setAttribute('touch-action','pan-y');
+      view.setAttribute('shadow-intensity','1');view.alt=p.name;
+      view.addEventListener('load',()=>{
+        clearTimeout(timeout);controls.hidden=false;
+        status.textContent='Вращайте мышью или пальцем. Для приближения прокрутите колесо или разведите два пальца.';
+        window.EQ?.ev?.('view_3d',{item_id:p.id});
+      },{once:true});
+      controls.querySelector('button').onclick=()=>{view.cameraOrbit='0deg 75deg 105%';view.cameraTarget='auto auto auto';view.fieldOfView='auto';view.jumpCameraToGoal()};
+      view.addEventListener('error',fail,{once:true});
+      view.addEventListener('camera-change',function moved(e){
+        if(e.detail.source!=='user-interaction')return;
+        view.removeEventListener('camera-change',moved);window.EQ?.ev?.('interact_3d',{item_id:p.id});
+      });
+      view.src=src.href;status.after(view);
+    }catch{fail()}
+  };
+}
+const item=document.querySelector('.prod[data-model]');
+if(item)equipViewer(item.querySelector('.gal'),{name:item.dataset.name,id:item.dataset.viewItem,model3dUrl:item.dataset.model});
+</script>"""
 
 LOGO = ('<svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><g fill="#1F5FC9">'
         '<circle cx="24" cy="24" r="13"/>' + "".join(
@@ -229,9 +302,12 @@ def build(products, groups, out_dir, tracking="", logo=None):
                 f'<div class="cta" style="margin-top:12px"><a class="btn tel" href="{WA}?text={esc(wa_text)}" target="_blank" rel="noopener">Спросить в WhatsApp</a>'
                 f'<a class="btn tel" href="tel:+77787586354">Позвонить: {PHONE}</a></div>'
                 + (f'<div class="card"><h2>Характеристики</h2><table>{specs}</table></div>' if specs else "") + "</div>")
-        body = (f'<div class="prod" data-view-item="{esc(pid)}" data-name="{esc(name)}" data-cat="{esc(g)}">{gal}{info}</div>'
+        model_attr = f' data-model="{esc(p["model3dUrl"])}"' if p.get("model3dUrl") else ""
+        body = (f'<div class="prod"{model_attr} data-view-item="{esc(pid)}" data-name="{esc(name)}" data-cat="{esc(g)}">{gal}{info}</div>'
                 + (f'<div class="card"><h2>Описание</h2>{paras}</div>' if paras else "")
                 + f'<p><a href="/c/{esc(cat)}">← Все товары: {esc(g)}</a> · <a href="/#p-{esc(pid)}">Открыть в каталоге</a></p>')
+        if model_attr:
+            body += MODEL_VIEW
         ld = {"@context": "https://schema.org", "@type": "Product", "name": name, "sku": pid, "category": g,
               "description": desc_txt[:500] or name,
               "url": f"{SITE}/p/{pid}"}
