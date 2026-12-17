@@ -435,6 +435,19 @@ body #eq-request{margin:auto;max-width:min(95vw,490px);width:100%;max-height:93d
 body .hero h1{font-size:clamp(33px,10.95vw,74px)}body .hero .lead{font-size:19px;margin:16px 0 20px}
 body .hero .ctas{gap:6px}.hero .btn-main{width:100%;padding:15px 8px}.eq-picks{grid-template-columns:1fr;gap:12px}.eq-picks button{aspect-ratio:2.15;font-size:22px;padding:18px}.eq-watch{padding-left:0}body .hero{background:linear-gradient(#030b17,#060f1c)}}
 @media(min-width:801px) and (max-width:1050px){.eq-picks{gap:10px}.eq-picks button{font-size:16px;padding:12px}}
+
+body .contact,body .cd.dark,body .ts .n{--navy:#10366d}
+body .cd.dark{background:#0a347b;border-color:#2a5794}
+body .prod .art img,body .pd .art img{object-fit:contain;background:#fff}
+body #directions .bento .bx-cta{--navy:#183f87}
+body .hero .eq-watch{display:inline-flex;align-items:center}
+body .hero .ctas .btn-main{box-shadow:0 6px 30px #0c4cff35}
+body .hero .btn-main:hover{background:#2967ff}
+body .hero .lead,body .hero h1{max-width:100%;overflow-wrap:normal}
+body .hero .lead{max-width:22em}
+@media(max-width:420px){body header .wrap{gap:8px}body header .logo b{font-size:16px}body header .logo svg{width:32px}body .hdr-cta{gap:5px}body .hero .lead{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){.hero>.wrap>h1,.hero>.wrap>.lead,.hero>.wrap>.ctas{animation:eq-enter .52s ease-out backwards}.hero>.wrap>.lead{animation-delay:.08s}.hero>.wrap>.ctas{animation-delay:.15s}
+@keyframes eq-enter{from{transform:translateY(13px);opacity:.2}to{transform:none;opacity:1}}}
 </style></head><body>
 <div class="pbar" id="pbar">🎁 <b>Скидка до 10%</b> на первый заказ при заявке через сайт <a href="#promo">Получить скидку →</a><button type="button" aria-label="Скрыть">×</button></div>
 <header><div class="wrap">
@@ -629,7 +642,7 @@ const WA='https://wa.me/77787586354?text=';
 const PAGE=12;
 function fmt(n){return Number(n).toLocaleString('ru-RU').replace(/,/g,' ');}
 function priceHTML(p){if(!p.price)return '<small>Цену уточняйте</small>';const from=p.price[0]==='~';return (from?'<small>от </small>':'')+fmt(p.price.replace('~',''))+'&nbsp;₸';}
-function askHref(p){return WA+encodeURIComponent('Здравствуйте! Интересует: '+p.name+' (код '+p.id+')');}
+function askHref(p){return WA+encodeURIComponent('Здравствуйте! Интересует: '+p.name+' (код '+p.id+') https://equipcngroup.com/p/'+encodeURIComponent(p.id));}
 let __imgN=0;function imgHTML(p){if(!(p.images&&p.images.length))return'';const s=p.thumb||p.images[0];const eager=__imgN++<8;return'<img '+(eager?'fetchpriority="high"':'loading="lazy"')+' decoding="async" referrerpolicy="no-referrer" alt="'+(p.name||'').replace(/"/g,'&quot;')+'" src="'+s+'" onerror="if(this.dataset.f){this.remove()}else{this.dataset.f=1;this.src=\''+p.images[0]+'\'}">';}
 function gname(k){const g=GROUPS.find(x=>x[0]===k);return g?g[1]:'';}
 function setupCatalog(tpl){
@@ -798,7 +811,7 @@ function equipViewer(host,p){
 (function(){
  const d=document.getElementById('eq-request');
  function showLead(){if(!d.open)d.showModal()}
- document.addEventListener('click',e=>{if(e.target.closest('a[href="#lead"]')){e.preventDefault();showLead()}},true);
+ document.addEventListener('click',e=>{if(e.target.closest('a[href="#lead"], [data-ask]:not([data-target])')){e.preventDefault();showLead()}},true);
  if(location.hash==='#lead')showLead();
  window.addEventListener('hashchange',()=>{if(location.hash==='#lead')showLead()});
  d.querySelector('button').onclick=()=>d.close();
