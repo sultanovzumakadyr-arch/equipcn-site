@@ -627,8 +627,8 @@ let lastHk = 0;
 /* ------------------------------------------------------------------ WhatsApp → CRM (через Green-API)
  * Каждый новый клиент, написавший в WhatsApp компании, становится заявкой: CRM + Telegram, как с сайта.
  * Сообщения клиента собираются ~25 секунд (чтобы «Здравствуйте» и сам вопрос попали в одну заявку).
- * Повторные сообщения того же номера в течение 30 дней новую заявку не создают; в первый час они
- * приходят ответом к заявке в Telegram. Номер, уже оставивший заявку на сайте за 30 дней, — не дублируем.
+ * Повторные сообщения того же номера в течение 30 дней новую заявку не создают и в Telegram не пересылаются.
+ * Номер, с которым переписка уже была раньше (история в WhatsApp), заявкой не считается. Номер, уже оставивший заявку на сайте за 30 дней, — не дублируем.
  * Настройки: GREEN_API_ID (Text), GREEN_API_TOKEN (Secret), GREEN_API_URL (Text, адрес apiUrl из кабинета),
  * WA_IGNORE (Text, номера сотрудников через запятую — их сообщения не считаются заявками).
  */
@@ -695,10 +695,6 @@ async function handleWa(request, env, ctx) {
   if (done) {
     const o = JSON.parse(done.v);
     if (now - o.t < WA_REPEAT) { // клиент уже в работе
-      if (now - o.t < WA_FOLLOW && o.tg && (o.n || 0) < 8 && text && env.TELEGRAM_CHAT_ID) {
-        await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, reply_to_message_id: o.tg, text: "💬 WhatsApp, " + (sd.senderName || digits) + ":\n" + text.slice(0, 1500), disable_web_page_preview: true });
-        o.n = (o.n || 0) + 1; await D.prepare("UPDATE kv SET v=? WHERE k=?").bind(JSON.stringify(o), "wal:" + digits).run();
-      }
       return new Response("ok");
     }
   }
@@ -710,6 +706,16 @@ async function handleWa(request, env, ctx) {
   log("wa_in", { buffered: b.msgs.length });
   ctx.waitUntil(new Promise(r => setTimeout(r, WA_DEBOUNCE + 1000)).then(() => waFlush(env)));
   return new Response("ok");
+}
+async function waKnownChat(env, digits, first) {
+  if (!env.GREEN_API_ID || !env.GREEN_API_TOKEN) return false;
+  try {
+    const r = await fetch(waApi(env, "getChatHistory"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId: digits + "@c.us", count: 50 }) });
+    if (!r.ok) return false;
+    const h = await r.json();
+    const cut = Math.floor(first / 1000) - 600; // сообщения старше 10 минут до первого в этой серии
+    return Array.isArray(h) && h.some(m => Number(m.timestamp) && Number(m.timestamp) < cut);
+  } catch (e) { return false; }
 }
 async function waFlush(env) {
   const D = await db(env); if (!D) return;
@@ -724,8 +730,12 @@ async function waFlush(env) {
     if (!phone) continue;
     const recent = await D.prepare("SELECT id, tg_msg FROM leads WHERE created_at>? AND payload LIKE ? ORDER BY created_at DESC LIMIT 1").bind(now - WA_REPEAT, '%"phone":"' + phone + '"%').first();
     if (recent) { // уже есть заявка с сайта — новую не создаём, просто сообщаем в ветку
-      if (recent.tg_msg && env.TELEGRAM_CHAT_ID && b.msgs.length) await tg(env, "sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, reply_to_message_id: recent.tg_msg, text: "💬 Клиент написал в WhatsApp:\n" + b.msgs.join("\n").slice(0, 1500), disable_web_page_preview: true });
       await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind("wal:" + digits, JSON.stringify({ t: now, tg: recent.tg_msg || 0, n: 0 })).run();
+      continue;
+    }
+    if (await waKnownChat(env, digits, b.first)) { // переписка с этим номером уже была до подключения — не новая заявка
+      await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind("wal:" + digits, JSON.stringify({ t: now, tg: 0, n: 0, known: 1 })).run();
+      log("wa_known_chat", {});
       continue;
     }
     const chat = b.msgs.map(m => "Клиент: " + m).join("\n");
