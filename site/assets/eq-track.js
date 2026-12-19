@@ -95,6 +95,7 @@
   }
   function lead(id, place) {
     if (!firstLead(id)) return false;
+     try { if (!denied() && typeof window.oaiq === 'function') window.oaiq('measure', 'lead_created', { type: 'customer_action' }); } catch (e) {}
     ev('generate_lead', {lead_id: id, transaction_id: id, form_location: place || location.hostname, traffic_channel: attr().ch || 'Прямой заход',
                          landing_page: (attr().lp || '').replace(/^https?:\/\//, '').split('?')[0], currency: 'KZT', value: 1});
     return true;
