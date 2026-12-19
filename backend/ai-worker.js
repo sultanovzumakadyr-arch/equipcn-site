@@ -739,15 +739,19 @@ async function waFlush(env) {
       continue;
     }
     const chat = b.msgs.map(m => "Клиент: " + m).join("\n");
-    const firstReal = b.msgs.find(m => !/^(здравствуйте|здраствуйте|добрый (день|вечер)|привет|салам|сәлем|алло|hi|hello)[\s!.,]*$/i.test(m.trim())) || b.msgs[0] || "";
+    // код из ссылки WhatsApp на сайте (eq-track.js): «Код заявки: GA-1234» — клиент пришёл с Google Ads, CG — ChatGPT Ads, IG — Instagram
+    const tagM = b.msgs.join(" ").match(/код заявки:?\s*(GA|CG|IG)-\d{4}/i);
+    const waSrc = tagM ? ({ GA: "google_ads", CG: "chatgpt_ads", IG: "instagram" })[tagM[1].toUpperCase()] : "website";
+    const firstReal = b.msgs.map(m => m.replace(/\(?код заявки:?\s*(GA|CG|IG)-\d{4}\)?/ig, "").trim()).filter(Boolean).find(m => !/^(здравствуйте|здраствуйте|добрый (день|вечер)|привет|салам|сәлем|алло|hi|hello)[\s!.,]*$/i.test(m.trim())) || b.msgs[0] || "";
     const hid = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wa:" + digits)))].slice(0, 6).map(x => x.toString(16).padStart(2, "0")).join("");
     const p = { submission_id: "W" + hid + "-" + b.first.toString(36), name: b.name, phone, email: "", city: "",
       need: str(firstReal.replace(/\s+/g, " "), 160) || "Сообщение в WhatsApp", product: "", page: "https://wa.me/77787586354",
-      utm: { lead_channel: "whatsapp" }, chat, chat_full: chat, lead_channel: "whatsapp", source: "website" };
+      utm: tagM ? { lead_channel: "whatsapp", first_channel: ({ GA: "Google Ads", CG: "ChatGPT Ads", IG: "Instagram" })[tagM[1].toUpperCase()] } : { lead_channel: "whatsapp" },
+      chat, chat_full: chat, lead_channel: "whatsapp", source: waSrc };
     await enqueue(env, null, p);
     const row = await D.prepare("SELECT tg_msg FROM leads WHERE id=?").bind(p.submission_id).first();
     await D.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind("wal:" + digits, JSON.stringify({ t: now, tg: (row && row.tg_msg) || 0, n: 0 })).run();
-    log("wa_lead", { id: p.submission_id });
+    log("wa_lead", { id: p.submission_id, src: waSrc });
   }
 }
 
