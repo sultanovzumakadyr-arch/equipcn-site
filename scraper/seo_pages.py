@@ -645,6 +645,8 @@ def build_all(products, gname, out_dir, P, tracking, dirs, lands):
 
     def write(slug, title, desc, body, extra_ld, noindex=False):
         head = tracking + "".join(ld(x) for x in extra_ld)
+        if slug == "oborudovanie-iz-kitaya":
+            head += """<script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");try{if(localStorage.getItem("eq_consent")==="denied")oaiq("consent",false)}catch(e){oaiq("consent",false)};oaiq("init",{pixelId:"P3xpJatHWh4gMaWyDTz7Mr",debug:true});</script>"""
         if noindex:
             head += '<meta name="robots" content="noindex,follow">'
         h = P.page(title, desc, f"{SITE}/{slug}", body, head)
