@@ -95,12 +95,29 @@
   }
   function lead(id, place) {
     if (!firstLead(id)) return false;
-     try { if (!denied() && typeof window.oaiq === 'function') window.oaiq('measure', 'lead_created', { type: 'customer_action' }); } catch (e) {}
+ try { if (!denied() && typeof window.oaiq === 'function') window.oaiq('measure', 'lead_created', { type: 'customer_action' }); } catch (e) {}
     ev('generate_lead', {lead_id: id, transaction_id: id, form_location: place || location.hostname, traffic_channel: attr().ch || 'Прямой заход',
                          landing_page: (attr().lp || '').replace(/^https?:\/\//, '').split('?')[0], currency: 'KZT', value: 1});
     return true;
   }
   function newId() { return 'L' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(); }
+
+  // WhatsApp-переход с рекламы: добавляем в текст сообщения короткий код (GA — Google Ads, CG — ChatGPT Ads, IG — Instagram),
+  // по нему сервер записывает заявку из WhatsApp с правильным источником. Без рекламного канала ссылка не меняется.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (!/^https:\/\/(wa\.me|api\.whatsapp\.com)/.test(h) || /код заявки/i.test(decodeURIComponent(h))) return;
+    var ch = (attr().ch || ''), q = attr().q || {}, pre = ch === 'Google Ads' ? 'GA' : ch === 'ChatGPT Ads' ? 'CG' :
+      (/instagram/i.test(ch) || /instagram|^ig$/i.test(String(q.utm_source || ''))) ? 'IG' : '';
+    if (!pre) return;
+    try {
+      var u = new URL(h), t = u.searchParams.get('text') || '', code = 'Код заявки: ' + pre + '-' + (1000 + Math.floor(Math.random() * 9000));
+      u.searchParams.delete('text');
+      var rest = u.searchParams.toString();
+      a.setAttribute('href', u.origin + u.pathname + '?' + (rest ? rest + '&' : '') + 'text=' + encodeURIComponent(t ? t + '\n\n' + code : 'Здравствуйте! ' + code));
+    } catch (err) {}
+  }, true);
 
   // клики по WhatsApp и телефону — дополнительные события (не основная конверсия)
   var me = document.currentScript;
