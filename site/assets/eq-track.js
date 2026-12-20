@@ -185,3 +185,18 @@
 
   window.EQT = {channelOf: channelOf, attr: attr, fields: fields, lead: lead, newId: newId, ev: ev, firstLead: firstLead, crm: crm};
 })();
+
+/* Логотип в шапке и подвале поддоменов ведёт на главную equipcngroup.com */
+(function () {
+  if (location.hostname === 'equipcngroup.com' || !/(^|\.)equipcngroup\.com$/.test(location.hostname)) return;
+  var HOME = 'https://equipcngroup.com/';
+  function fix() {
+    var ls = document.querySelectorAll('a.logo');
+    for (var i = 0; i < ls.length; i++) ls[i].href = HOME;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fix); else fix();
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.logo');
+    if (a && a.href !== HOME) a.href = HOME;
+  }, true);
+})();
