@@ -7,7 +7,7 @@ GTM = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data/trackin
 HEAD = (f"<!--ECG-GTM--><script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':new Date().getTime(),event:'gtm.js'}});"
         f"var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
         f"j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{GTM}');</script>"
-        f"<script src=\"https://equipcngroup.com/assets/eq-track.js?v=1\"></script><!--/ECG-GTM-->")
+        f"<script src=\"https://equipcngroup.com/assets/eq-track.js?v=4\"></script><!--/ECG-GTM-->")
 BODY = (f'<!--ECG-GTMNS--><noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM}" height="0" width="0" '
         f'style="display:none;visibility:hidden"></iframe></noscript>')
 PHONES = [(r"\+7 \(708\) 208-34-47", "+7 (778) 758-63-54"), (r"\+7 708 208-34-47", "+7 778 758-63-54"),
@@ -96,7 +96,7 @@ def fix_html(p, HEAD):
 
 for root in map(pathlib.Path, sys.argv[1:]):
     # на сайтах со своим lead.js (лазер) клики WhatsApp/телефон уже считает lead.js — eq-track их не дублирует
-    HEAD_ = HEAD.replace('eq-track.js?v=1"', 'eq-track.js?v=1" data-clicks="off"') if (root / "assets/lead.js").exists() else HEAD
+    HEAD_ = HEAD.replace('eq-track.js?v=4"', 'eq-track.js?v=4" data-clicks="off"') if (root / "assets/lead.js").exists() else HEAD
     if (root / "app.js").exists(): fix_app(root / "app.js")
     n = bad = 0
     for p in root.rglob("*.html"):
