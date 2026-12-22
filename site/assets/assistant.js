@@ -118,7 +118,7 @@
         if (d && d.lead_data && d.submission_id && !sentIds[d.submission_id]) {
           sentIds[d.submission_id] = 1;
           track("phone_provided", { lead_channel: "ai_chat" });
-          if (d.crm === "sent") { if (window.EQT) EQT.lead(d.submission_id, "ai_chat"); else track("generate_lead", { lead_source: "ai_chat", lead_channel: "ai_chat" }); }
+          if (d.crm === "sent" && window.EQT) EQT.lead(d.submission_id, "ai_chat", {crm: true, status: "sent"});
           sendLead(d.lead_data, d.submission_id);
         }
       })

@@ -759,6 +759,21 @@ async function housekeeping(env) {
   try { await waFlush(env); await retryDue(env); await reminders(env); } catch (e) { log("hk_error", { code: String(e && e.message).slice(0, 60) }); }
 }
 
+// Only unguessable form submission IDs are accepted; no phone, customer data or CRM IDs are returned.
+async function handleLeadStatus(request, env, origin, url) {
+  if (!ALLOWED.test(origin)) return json({ok: false, error: "forbidden"}, 403, "https://equipcngroup.com");
+  const id = url.searchParams.get("id") || "";
+  if (!/^L[0-9a-f]{32}$/.test(id)) return json({ok: false, error: "submission_id"}, 400, origin);
+  if (!(await rateOk(env, request, "lead_status", 100, 600))) return json({ok: false, error: "rate"}, 429, origin);
+  const D = await db(env);
+  if (!D) return json({ok: false, error: "unavailable"}, 503, origin);
+  const row = await D.prepare("SELECT status FROM leads WHERE id=?").bind(id).first();
+  if (!row) return json({ok: false, error: "not_found"}, 404, origin);
+  const response = json({ok: true, status: row.status, crm: row.status === "sent"}, 200, origin);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -771,6 +786,7 @@ export default {
     if (request.method === "POST" && url.pathname === "/tg") return handleTg(request, env);
     if (request.method === "GET" && url.pathname === "/setup/whatsapp") return setupWhatsapp(env, url);
     if (request.method === "POST" && url.pathname === "/wa") return handleWa(request, env, ctx);
+    if (request.method === "GET" && url.pathname === "/lead/status") return handleLeadStatus(request, env, origin, url);
     if (request.method !== "POST") return json({ ok: true, service: "equipcn-assistant" }, 200, okOrigin);
     if (!ALLOWED.test(origin)) return json({ error: "forbidden" }, 403, okOrigin);
     if (url.pathname === "/lead") return handleLead(request, env, ctx, origin);
