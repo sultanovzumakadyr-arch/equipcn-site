@@ -10,7 +10,7 @@
   function set(s, k, v) { try { s.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* ---------- UTM и источник визита: сохраняем между страницами (90 дней) ---------- */
-  var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'yclid', 'fbclid'];
+  var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid', 'gbraid', 'wbraid', 'yclid', 'fbclid', 'oppref'];
   function noConsent() { try { return LS.getItem('eq_consent') === 'denied'; } catch (e) { return false; } }
   (function captureUtm() {
     if (noConsent()) { try { LS.removeItem('eq_utm'); LS.removeItem('eq_src'); } catch (e) {} return; }
@@ -157,7 +157,7 @@
     var q = get(LS, 'eq_queue') || [];
     if (!q.length || !CFG.endpoint) return;
     set(LS, 'eq_queue', []);
-    q.forEach(function (p) { send(p).then(function (r) { if (r && r.ok) { if (window.EQT) EQT.lead(r.id, 'retry'); else if (firstLead(r.id)) { ev('generate_lead', {lead_id: r.id, transaction_id: r.id, retry: true}); adsConv('form', {transaction_id: r.id}); } } }).catch(function () { var x = get(LS, 'eq_queue') || []; x.push(p); set(LS, 'eq_queue', x); }); });
+    q.forEach(function (p) { send(p).then(function (r) { if (!r || !r.ok) throw new Error('mail'); }).catch(function () { var x = get(LS, 'eq_queue') || []; x.push(p); set(LS, 'eq_queue', x); }); });
   })();
 
   function bind(f) {
@@ -190,14 +190,11 @@
         var mail = send(p, file).then(function (r) { if (!r || !r.ok) throw new Error(r && r.error || 'server'); return r; })
           .catch(function (err) { var x = get(LS, 'eq_queue') || []; delete p.file_b64; x.push(p); set(LS, 'eq_queue', x); throw err; });
         // заявка принята, как только её сохранил сервер заявок (CRM + Telegram) ИЛИ ушло письмо — что раньше
-        var crm = (f.__eqCrm || Promise.reject('no_crm')).then(function (d) { if (d && d.ok && d.status !== 'ignored') return {ok: true, id: d.submission_id}; throw new Error('crm'); });
+        var crm = (f.__eqCrm || Promise.reject('no_crm')).then(function (d) { if (d && d.ok && /^(sent|pending|processing|accepted)$/.test(d.status || '')) return {ok: true, id: d.submission_id}; throw new Error('crm'); });
         return new Promise(function (res, rej) { var fails = 0; [crm, mail].forEach(function (pr) { pr.then(res, function (e) { if (++fails === 2) rej(e); }); }); });
       }).then(function (r) {
         if (!r || !r.ok) throw new Error(r && r.error || 'server');
-        if (window.EQT ? EQT.lead(r.id, formPlace(f)) && false : firstLead(r.id)) { // одна заявка = одна конверсия (EQT.lead сам шлёт generate_lead)
-          ev('generate_lead', {lead_id: r.id, transaction_id: r.id, form_location: formPlace(f), currency: 'KZT', value: 1, traffic_channel: channel()});
-          adsConv('form', {transaction_id: r.id});
-        }
+        // EQT emits analytics only after CRM confirms the write. A successful fallback email is not a conversion.
         f.innerHTML = '<div class="lf-ok"><b>Спасибо! Ваша заявка принята.</b><p>Наш специалист свяжется с вами для уточнения деталей.</p>' +
           '<a class="btn btn-line" target="_blank" rel="noopener" href="' + wa + '">Написать в WhatsApp</a></div>';
       }).catch(function (err) {
